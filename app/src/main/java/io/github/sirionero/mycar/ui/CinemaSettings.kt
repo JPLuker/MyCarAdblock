@@ -235,7 +235,7 @@ internal fun CinemaSection() {
                     }
                     CinemaGeckoInstaller.Status.Checking -> {
                         Text(stringResource(
-                            if (BuildConfig.DEBUG) R.string.settings_cinema_engine_importing
+                            if (CinemaGeckoInstaller.importing) R.string.settings_cinema_engine_importing
                             else R.string.settings_cinema_engine_checking,
                         ))
                         LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
@@ -285,27 +285,25 @@ internal fun CinemaSection() {
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        Button(onClick = {
-                            if (BuildConfig.DEBUG) testGeckoPicker.launch(arrayOf("application/zip", "application/octet-stream"))
-                            else CinemaGeckoInstaller.download(context)
-                        }) {
-                            Text(stringResource(
-                                if (BuildConfig.DEBUG) R.string.settings_cinema_engine_choose_matching_zip
-                                else R.string.settings_cinema_engine_retry,
-                            ))
+                        // Every build downloads its own matching engine (a debug build from the pre-release its
+                        // Build run published); importing the ZIP by hand stays as a debug build's offline way.
+                        Button(onClick = { CinemaGeckoInstaller.download(context) }) {
+                            Text(stringResource(R.string.settings_cinema_engine_retry))
+                        }
+                        if (BuildConfig.DEBUG) {
+                            TextButton(onClick = { testGeckoPicker.launch(arrayOf("application/zip", "application/octet-stream")) }) {
+                                Text(stringResource(R.string.settings_cinema_engine_choose_matching_zip))
+                            }
                         }
                     }
                     else -> {
-                        Button(onClick = {
-                            if (BuildConfig.DEBUG) testGeckoPicker.launch(arrayOf("application/zip", "application/octet-stream"))
-                            else CinemaGeckoInstaller.download(context)
-                        }) {
-                            Text(stringResource(
-                                if (BuildConfig.DEBUG) R.string.settings_cinema_engine_import_zip
-                                else R.string.settings_cinema_engine_download,
-                            ))
+                        Button(onClick = { CinemaGeckoInstaller.download(context) }) {
+                            Text(stringResource(R.string.settings_cinema_engine_download))
                         }
                         if (BuildConfig.DEBUG) {
+                            TextButton(onClick = { testGeckoPicker.launch(arrayOf("application/zip", "application/octet-stream")) }) {
+                                Text(stringResource(R.string.settings_cinema_engine_import_zip))
+                            }
                             Text(
                                 stringResource(R.string.settings_cinema_engine_import_hint),
                                 style = MaterialTheme.typography.bodySmall,

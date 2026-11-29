@@ -28,7 +28,12 @@ import org.json.JSONObject
  * Play Feature Delivery or third-party code loader. Android itself verifies same package,
  * versionCode and signing certificate when a matching split is appended to this install.
  *
- * This component is intentionally inert until a release publishes a version-matched zip.
+ * Where the split comes from is pinned to this exact build ([releaseTag]): a release build takes the
+ * release tagged `v<versionName>`, a debug build the pre-release `debug-<versionCode>` that the Build
+ * workflow publishes from the very run that built this APK (versionCode = 50 + run number, unique per
+ * run). Never a latest or nightly. The asset must come from this repository's release downloads, with
+ * GitHub's SHA-256 digest; the ZIP is hashed again before installing, and Android still refuses a split
+ * whose package, versionCode or signing certificate differ from the installed app.
  */
 object CinemaGeckoInstaller {
     sealed interface Status {
@@ -43,7 +48,16 @@ object CinemaGeckoInstaller {
         data class Failed(val reason: String, val signingMismatch: Boolean = false) : Status
     }
 
-    private const val RELEASES = "https://api.github.com/repos/JPLuker/MyCarAdblock/releases/tags/v"
+    private const val RELEASES = "https://api.github.com/repos/JPLuker/MyCarAdblock/releases/tags/"
+    private const val DOWNLOADS = "https://github.com/JPLuker/MyCarAdblock/releases/download/"
+
+    /** The one release that can hold this build's split: see the class comment. */
+    internal fun releaseTag(debug: Boolean = BuildConfig.DEBUG, versionName: String = BuildConfig.VERSION_NAME, versionCode: Int = BuildConfig.VERSION_CODE): String =
+        if (debug) "debug-$versionCode" else "v$versionName"
+
+    /** Whether a release's download address may be used for [tag]: this repository, that very tag. */
+    internal fun trustedUrl(url: String, tag: String): Boolean =
+        url.startsWith("$DOWNLOADS$tag/") && !url.substringAfter("$DOWNLOADS$tag/").contains('/')
     private const val ASSET = "myCar-gecko-arm64-v8a.zip"
     private const val ZIP_MAX_BYTES = 450L * 1024 * 1024
     private const val APK_MAX_BYTES = 400L * 1024 * 1024
@@ -53,6 +67,9 @@ object CinemaGeckoInstaller {
     private val flow = MutableStateFlow<Status>(Status.Idle)
     val status: StateFlow<Status> = flow.asStateFlow()
     private val cancelled = AtomicBoolean(false)
+    /** Whether the current Checking is a debug ZIP being imported by hand, not a download. */
+    @Volatile var importing = false
+        private set
 
     private fun directory(context: Context): File = File(context.cacheDir, "optional-gecko")
     private fun archive(context: Context): File = File(directory(context), ASSET)
@@ -69,7 +86,7 @@ object CinemaGeckoInstaller {
         if (flow.value is Status.Installed) flow.value = Status.Idle
         // Android may have stopped myCar while it opened the package-install permission page.
         // The verified download is in app-private cache, so a return can offer Install again.
-        if (flow.value is Status.Idle && !BuildConfig.DEBUG) {
+        if (flow.value is Status.Idle) {
             val file = archive(context)
             if (file.isFile && runCatching { readReceipt(context, file) }.isSuccess) {
                 flow.value = Status.Downloaded(file.length())
@@ -84,16 +101,11 @@ object CinemaGeckoInstaller {
 
     /** Explicitly started from Settings on the phone, never automatically on first launch. */
     fun download(context: Context) {
-        if (BuildConfig.DEBUG) {
-            flow.value = Status.Failed(
-                "The Firefox engine needs a matching signed release build; debug APKs use a different package ID.",
-            )
-            return
-        }
         if (flow.value is Status.Checking || flow.value is Status.Downloading || flow.value is Status.Installing) return
         val app = context.applicationContext
         if (CinemaGeckoBridge.installed(app)) { flow.value = Status.Installed; return }
         cancelled.set(false)
+        importing = false
         flow.value = Status.Checking
         Thread({
             try {
@@ -120,8 +132,8 @@ object CinemaGeckoInstaller {
     }
 
     /**
-     * Debug APKs cannot install the official release split (different application ID and key).
-     * For device verification, import the matching ZIP from the very same Actions build.
+     * Offline fallback for debug APKs: import the matching ZIP from the very same Actions build by hand,
+     * where [download] can't reach this build's pre-release.
      * This is deliberately absent from release APKs and never enables code from raw archives:
      * Android's PackageInstaller still checks the package, version and signing certificate.
      */
@@ -131,6 +143,7 @@ object CinemaGeckoInstaller {
             flow.value is Status.Installing) return
         val app = context.applicationContext
         cancelled.set(false)
+        importing = true
         flow.value = Status.Checking
         Thread({
             val partial = File(directory(app), "$ASSET.part")
@@ -314,6 +327,7 @@ object CinemaGeckoInstaller {
         val file = AtomicFile(receipt(context))
         val bytes = JSONObject()
             .put("version", BuildConfig.VERSION_NAME)
+            .put("versionCode", BuildConfig.VERSION_CODE)
             .put("size", asset.size)
             .put("sha256", asset.sha256.lowercase())
             .toString().toByteArray(Charsets.UTF_8)
@@ -335,6 +349,7 @@ object CinemaGeckoInstaller {
         val length = payload.optLong("size")
         val digest = payload.optString("sha256")
         if (payload.optString("version") != BuildConfig.VERSION_NAME ||
+            payload.optInt("versionCode", -1) != BuildConfig.VERSION_CODE ||
             length != zip.length() || !digest.matches(Regex("[a-f0-9]{64}"))) {
             throw IOException("Cached optional browser does not match this app release")
         }
@@ -361,22 +376,26 @@ object CinemaGeckoInstaller {
         }
     }
 
-    /** Only the release for this app's exact version; no unpinned latest/nightly packages. */
+    /** Only the release for this exact build ([releaseTag]); no unpinned latest/nightly packages. */
     private fun getReleaseAsset(): Asset {
         val version = BuildConfig.VERSION_NAME
-        val connection = URL(RELEASES + version).openConnection() as HttpURLConnection
+        val tag = releaseTag()
+        val connection = URL(RELEASES + tag).openConnection() as HttpURLConnection
         connection.connectTimeout = 10_000
         connection.readTimeout = 10_000
         connection.setRequestProperty("Accept", "application/vnd.github+json")
         connection.setRequestProperty("User-Agent", "MyCarAdblock/$version")
         try {
             if (connection.responseCode !in 200..299) {
-                throw IOException("No matching GeckoView release for myCar $version")
+                throw IOException(
+                    if (BuildConfig.DEBUG) "No Firefox engine published for this debug build ($tag). Install the APK from a Build run that published one, or import its ZIP."
+                    else "No matching GeckoView release for myCar $version",
+                )
             }
             val body = connection.inputStream.bufferedReader().use { it.readText().take(1_000_001) }
             if (body.length > 1_000_000) throw IOException("Oversized release metadata")
             val release = JSONObject(body)
-            if (release.optString("tag_name") != "v$version" || release.optBoolean("draft")) {
+            if (release.optString("tag_name") != tag || release.optBoolean("draft")) {
                 throw IOException("Unexpected release identity")
             }
             val assets = release.optJSONArray("assets") ?: throw IOException("No release assets")
@@ -386,7 +405,7 @@ object CinemaGeckoInstaller {
             val url = entry.getString("browser_download_url")
             val size = entry.getLong("size")
             val sha = entry.optString("digest").removePrefix("sha256:")
-            if (!url.startsWith("https://github.com/JPLuker/MyCarAdblock/releases/download/") ||
+            if (!trustedUrl(url, tag) ||
                 size !in 1..ZIP_MAX_BYTES || !sha.matches(Regex("[a-fA-F0-9]{64}"))) {
                 throw IOException("Optional engine metadata is incomplete or untrusted")
             }

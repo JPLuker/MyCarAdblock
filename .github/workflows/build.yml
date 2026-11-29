@@ -275,3 +275,59 @@ jobs:
           arch: x86_64
           target: google_apis
           script: bash tools/cinema-smoke.sh && bash tools/cinema-split-smoke.sh
+
+  # The debug APK and its matching optional Firefox engine, as direct downloads: a pre-release
+  # tagged debug-<versionCode> (versionCode = 50 + run number, so unique to this run). A debug build's
+  # Cinema settings download its engine from exactly that tag (CinemaGeckoInstaller.releaseTag), so no
+  # ZIP has to be imported by hand. Android still checks package, versionCode and signer at install.
+  # The updater ignores these (debug-* tags, debug APK names). Only the newest few are kept.
+  publish-debug:
+    name: Publish same-build debug APK and Firefox engine
+    needs: [build, launch-smoke]
+    if: >-
+      always() && needs.build.result == 'success' &&
+      (needs.launch-smoke.result == 'success' || needs.launch-smoke.result == 'skipped') &&
+      github.event_name != 'pull_request' && github.repository == 'JPLuker/MyCarAdblock' &&
+      (github.ref == 'refs/heads/feature/cinema-adblock' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: myCar-debug-${{ github.sha }}
+          path: build
+      - name: Publish this run's APK and its matching Firefox engine
+        run: |
+          set -euo pipefail
+          code=$((50 + GITHUB_RUN_NUMBER))
+          tag="debug-$code"
+          test -s build/myCar-debug.apk
+          test -s build/myCar-gecko-arm64-v8a.zip
+          (cd build && sha256sum myCar-debug.apk myCar-gecko-arm64-v8a.zip > SHA256SUMS.txt)
+          short="${GITHUB_SHA::7}"
+          notes="Test build from \`$GITHUB_REF_NAME\` at $GITHUB_SHA (run $GITHUB_RUN_ID, versionCode $code).
+
+          Install myCar-debug.apk on the phone. In Cinema settings, Download Firefox engine fetches myCar-gecko-arm64-v8a.zip from this pre-release only; it matches only this APK.
+
+          Not a release: the in-app updater ignores it, and older debug pre-releases are removed automatically."
+          # A re-run of the same run number replaces its own pre-release.
+          gh release delete "$tag" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$tag" --prerelease --target "$GITHUB_SHA" \
+            --title "myCar debug $code ($GITHUB_REF_NAME @ $short)" --notes "$notes" \
+            build/myCar-debug.apk build/myCar-gecko-arm64-v8a.zip build/SHA256SUMS.txt
+          echo "### Debug build $code" >> "$GITHUB_STEP_SUMMARY"
+          echo "https://github.com/$GITHUB_REPOSITORY/releases/tag/$tag" >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep only the newest debug pre-releases
+        run: |
+          set -euo pipefail
+          gh release list --limit 100 --json tagName,isPrerelease,createdAt \
+            --jq '[.[] | select(.isPrerelease and (.tagName | startswith("debug-")))] | sort_by(.createdAt) | reverse | .[3:] | .[].tagName' |
+          while read -r old; do
+            echo "Removing $old"
+            gh release delete "$old" --yes --cleanup-tag
+          done

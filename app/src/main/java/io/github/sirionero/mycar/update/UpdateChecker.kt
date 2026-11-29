@@ -80,8 +80,8 @@ object UpdateChecker {
     private const val NOTIFICATION_ID = 4100
     private const val DAY_MS = 24 * 60 * 60 * 1000L
     private const val LATEST = "https://api.github.com/repos/JPLuker/MyCarAdblock/releases/latest"
-    /** Newest first, pre-releases included. Ten covers any run of betas between two releases. */
-    private const val ALL = "https://api.github.com/repos/JPLuker/MyCarAdblock/releases?per_page=10"
+    /** Newest first, pre-releases included. Twenty covers any run of betas between two releases, and the debug test builds. */
+    private const val ALL = "https://api.github.com/repos/JPLuker/MyCarAdblock/releases?per_page=20"
 
     /** Set when the driver tapped Install but first had to allow installs from myCar. */
     @Volatile private var installWhenAllowed = false
@@ -339,6 +339,8 @@ object UpdateChecker {
             val list = org.json.JSONArray(body)
             return (0 until list.length()).map { list.getJSONObject(it) }
                 .filterNot { it.optBoolean("draft") }
+                // The Build workflow's same-build test pairs (debug APK + Firefox engine): never updates.
+                .filterNot { it.optString("tag_name").startsWith("debug-") }
                 .filter {
                     channel == Channel.ALPHA || !it.optBoolean("prerelease") ||
                         it.optString("tag_name").contains("beta", ignoreCase = true)
