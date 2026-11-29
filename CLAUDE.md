@@ -1855,6 +1855,34 @@ Tutti i token in un solo posto, `car/design/`:
   erano estratti degli script di Spotify pubblicati per sbaglio dalle prime sonde su `ci/car-preview`, ancora
   serviti da 4 commit non più raggiungibili (solo il supporto di GitHub può toglierli: l'utente decide dopo il
   rilascio). Non provato con un account Spotify né in auto.
+- **Fork MyCarAdblock** (repository `JPLuker/MyCarAdblock`, branch `feature/cinema-adblock`, PR #1: non unire
+  finché l'utente non ha provato tutto in auto; stato e lista delle prove in `docs/DEVELOPMENT_HANDOFF.md`).
+  L'utente scrive in inglese: le risposte in inglese. Cosa aggiunge il ramo:
+  - **Cinema con Firefox facoltativo**: GeckoView come modulo dinamico `cinema_gecko` (split installato con
+    `PackageInstaller`, `MODE_INHERIT_EXISTING`, stesso pacchetto, versionCode e firma; l'APK base resta
+    leggero, la CI lo controlla), uBlock Origin e SponsorBlock ufficiali, XPI firmate importate, Android
+    WebView come ripiego. `CinemaGeckoInstaller.releaseTag`: la release scarica lo split da `v<versionName>`
+    (asset `myCar-gecko-arm64-v8a.zip` del workflow Release), la build di prova dal pre-release
+    `debug-<versionCode>` che il workflow **Build** pubblica a ogni corsa su questo ramo (job `publish-debug`,
+    APK + ZIP + SHA256SUMS, tenuti gli ultimi 3; versionCode = 50 + numero della corsa). Indirizzo solo di
+    quel tag (`trustedUrl`), digest SHA-256 di GitHub, ZIP riletto prima dell'installazione. L'updater salta i
+    tag `debug-*`. Importare lo ZIP a mano resta solo come ripiego della build di prova.
+  - **Lettore del telefono accanto alla mappa** (`media/PhoneMediaMirror.kt`, regole pure
+    `media/PhoneMediaPick.kt` + `PhoneMediaPickTest`): le sessioni del telefono (Spotify, NPR… col Bluetooth)
+    da `OnActiveSessionsChangedListener` e un `MediaController.Callback` per sessione, tenute da `CarHome`
+    (`acquire`/`release`), controllo ogni 5 s per l'accesso alle notifiche dato o tolto. Scelta: PLAYING >
+    BUFFERING/CONNECTING > in pausa con un titolo; mai quelle di myCar né le app nascoste (sul telefono,
+    Musica > "Phone media controls"). Il lettore dell'auto tiene la colonna mentre suona o se è la stessa app.
+    Dopo la X la colonna torna solo per un ascolto nuovo (`PhonePanelReopen`: altra app, o la stessa dopo 30 s
+    ferma); il brano nel dock (`DockPhoneMedia`) la riporta. Log: `phone media:` e `home: beside the map:`.
+  - **Privacy delle notifiche** (`notify/NotificationPrivacy.kt`, Impostazioni > Generali): Full, Private
+    (predefinito), No show. `NotificationRedaction` + `NotificationRedactionTest`: Private toglie app (pacchetto
+    vuoto), mittente, testo, righe, icona, azioni e chiamata persa; stringere la scelta svuota storia, popup,
+    pallino e ferma una lettura (`mustPurge`). L'accesso alle notifiche resta per le sessioni del telefono.
+  - Testi in `strings_phone_media.xml` e `strings_firefox.xml` (9 lingue). Gli errori tecnici di Firefox e
+    dell'installazione vanno nel log in inglese; sullo schermo una frase tradotta (`GeckoWords.said`,
+    `CinemaGeckoInstaller.Shown`, `CinemaSignedXpi.Said`).
+  - La compilazione locale non va (Maven e `dl.google.com` bloccati): si verifica con la CI.
 - Dipendenze approvate dall'utente: OkHttp e androidx.webkit (Plancia integrata), Media3 `session`
   e `common` (Xonos integrato: Apache 2.0, nessuna telemetria).
 - Sfondi "stile umbrelOS" ma **nostri**: le immagini di umbrelOS hanno una licenza non libera.

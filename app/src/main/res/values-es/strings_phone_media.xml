@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Phone media beside the map, its settings, and notification privacy. -->
+<resources>
+    <string name="phone_media_none">No se reproduce nada en el teléfono</string>
+    <string name="phone_media_section">Controles de los reproductores del teléfono</string>
+    <string name="phone_media_footer">El coche sigue la sesión multimedia activa del teléfono. Las apps ocultas nunca aparecen en el reproductor del teléfono junto al mapa.</string>
+    <string name="phone_media_access">Permitir el acceso a las notificaciones</string>
+    <string name="phone_media_access_detail">Necesario para ver Spotify y otros reproductores del teléfono</string>
+    <string name="phone_media_hide_title">Ocultar apps del reproductor del teléfono</string>
+    <string name="phone_media_hide_empty">Reproduce música en el teléfono para encontrar más apps que ocultar.</string>
+    <string name="notification_privacy_section">Privacidad de las notificaciones</string>
+    <string name="notification_privacy_footer">Privado es la opción predeterminada. La música del teléfono sigue apareciendo en el coche aunque ocultes las notificaciones.</string>
+    <string name="notification_privacy_full">Mostrar todo</string>
+    <string name="notification_privacy_full_detail">Muestra el remitente, el texto y las acciones</string>
+    <string name="notification_privacy_private">Privado</string>
+    <string name="notification_privacy_private_detail">Solo «Notificación nueva»: sin app, remitente, texto ni acciones</string>
+    <string name="notification_privacy_off">No mostrar</string>
+    <string name="notification_privacy_off_detail">No mostrar las notificaciones del teléfono en el coche</string>
+    <string name="notification_private_label">Notificación</string>
+    <string name="notification_private_title">Notificación nueva</string>
+</resources>

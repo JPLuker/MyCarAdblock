@@ -77,7 +77,11 @@ class MyCarNotificationListener : NotificationListenerService() {
         )
         // Only what the mode allows reaches the car (see NotificationRedaction); the mode is read again here,
         // so a change made while this one was being built still applies.
-        val shown = NotificationRedaction.apply(NotificationPrivacySettings.get(this), full) ?: return
+        val shown = NotificationRedaction.apply(
+            NotificationPrivacySettings.get(this), full,
+            label = io.github.sirionero.mycar.Words.get(io.github.sirionero.mycar.R.string.notification_private_label),
+            title = io.github.sirionero.mycar.Words.get(io.github.sirionero.mycar.R.string.notification_private_title),
+        ) ?: return
         CarNotifications.post(shown, quiet || !alerts(sbn, style != null))
     }
 

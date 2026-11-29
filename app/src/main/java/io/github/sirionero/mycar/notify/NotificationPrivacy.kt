@@ -56,15 +56,21 @@ object NotificationRedaction {
     const val PRIVATE_LABEL = "Notification"
     const val PRIVATE_TITLE = "New notification"
 
-    fun apply(mode: NotificationPrivacy, full: CarNotification): CarNotification? = when (mode) {
+    /** [label] and [title] in the language myCar is in, from the listener; these English defaults are for tests. */
+    fun apply(
+        mode: NotificationPrivacy,
+        full: CarNotification,
+        label: String = PRIVATE_LABEL,
+        title: String = PRIVATE_TITLE,
+    ): CarNotification? = when (mode) {
         NotificationPrivacy.FULL -> full
         NotificationPrivacy.OFF -> null
         NotificationPrivacy.PRIVATE -> CarNotification(
             key = full.key,
             id = full.id,
             packageName = NO_APP,
-            appLabel = PRIVATE_LABEL,
-            title = PRIVATE_TITLE,
+            appLabel = label,
+            title = title,
             text = "",
             postedAt = full.postedAt,
             icon = null,

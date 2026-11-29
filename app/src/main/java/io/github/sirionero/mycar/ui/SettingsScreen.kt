@@ -648,19 +648,19 @@ private fun PasswordDialog(onDismiss: () -> Unit, onConfirm: (String, (String) -
 private fun NotificationPrivacySection() {
     val context = LocalContext.current
     var selected by remember { mutableStateOf(io.github.sirionero.mycar.notify.NotificationPrivacySettings.get(context)) }
-    SettingsSection("Notification privacy", footer = "Private is the default. Media controls remain available even when notifications are hidden.") {
+    SettingsSection(stringResource(R.string.notification_privacy_section), footer = stringResource(R.string.notification_privacy_footer)) {
         listOf(
-            io.github.sirionero.mycar.notify.NotificationPrivacy.FULL to ("Full show" to "Show notification contents and available actions"),
-            io.github.sirionero.mycar.notify.NotificationPrivacy.PRIVATE to ("Private show" to "Only show New notification, without sender, text or actions"),
-            io.github.sirionero.mycar.notify.NotificationPrivacy.OFF to ("No show" to "Do not display phone notifications"),
+            io.github.sirionero.mycar.notify.NotificationPrivacy.FULL to (R.string.notification_privacy_full to R.string.notification_privacy_full_detail),
+            io.github.sirionero.mycar.notify.NotificationPrivacy.PRIVATE to (R.string.notification_privacy_private to R.string.notification_privacy_private_detail),
+            io.github.sirionero.mycar.notify.NotificationPrivacy.OFF to (R.string.notification_privacy_off to R.string.notification_privacy_off_detail),
         ).forEach { (mode, labels) ->
             SettingsRow(
-                labels.first,
+                stringResource(labels.first),
                 Modifier.selectable(selected == mode, role = Role.RadioButton) {
                     io.github.sirionero.mycar.notify.NotificationPrivacySettings.set(context, mode)
                     selected = mode
                 },
-                subtitle = labels.second,
+                subtitle = stringResource(labels.second),
                 trailing = { RadioButton(selected = selected == mode, onClick = null) },
             )
         }

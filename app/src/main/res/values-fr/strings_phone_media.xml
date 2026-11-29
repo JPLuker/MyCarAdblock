@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Phone media beside the map, its settings, and notification privacy. -->
+<resources>
+    <string name="phone_media_none">Rien n\'est en lecture sur le téléphone</string>
+    <string name="phone_media_section">Commandes des lecteurs du téléphone</string>
+    <string name="phone_media_footer">La voiture suit la session multimédia active du téléphone. Les applis masquées n\'apparaissent jamais dans le lecteur du téléphone à côté de la carte.</string>
+    <string name="phone_media_access">Autoriser l\'accès aux notifications</string>
+    <string name="phone_media_access_detail">Nécessaire pour voir Spotify et les autres lecteurs du téléphone</string>
+    <string name="phone_media_hide_title">Masquer des applis du lecteur du téléphone</string>
+    <string name="phone_media_hide_empty">Lancez de la musique sur le téléphone pour trouver d\'autres applis à masquer.</string>
+    <string name="notification_privacy_section">Confidentialité des notifications</string>
+    <string name="notification_privacy_footer">Privé est le choix par défaut. La musique du téléphone reste visible dans la voiture même si les notifications sont masquées.</string>
+    <string name="notification_privacy_full">Tout afficher</string>
+    <string name="notification_privacy_full_detail">Affiche l\'expéditeur, le texte et les actions</string>
+    <string name="notification_privacy_private">Privé</string>
+    <string name="notification_privacy_private_detail">Seulement « Nouvelle notification » : ni appli, ni expéditeur, ni texte, ni actions</string>
+    <string name="notification_privacy_off">Ne pas afficher</string>
+    <string name="notification_privacy_off_detail">Ne pas afficher les notifications du téléphone dans la voiture</string>
+    <string name="notification_private_label">Notification</string>
+    <string name="notification_private_title">Nouvelle notification</string>
+</resources>

@@ -230,20 +230,20 @@ private fun PhoneMediaBlacklistSection() {
             kotlinx.coroutines.delay(1500)
         }
     }
-    SettingsSection("Phone media controls", footer = "The car follows the phone's active media session. Blocked apps will never appear in the mirrored player.") {
+    SettingsSection(stringResource(R.string.phone_media_section), footer = stringResource(R.string.phone_media_footer)) {
         if (!access) {
             SettingsRow(
-                "Enable notification access",
+                stringResource(R.string.phone_media_access),
                 Modifier.clickable {
                     context.startActivity(android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
                 },
-                subtitle = "Required for Spotify and other phone media sessions",
+                subtitle = stringResource(R.string.phone_media_access_detail),
                 trailing = { Arrow() },
             )
             SettingsDivider()
         }
         Text(
-            "Hide apps from the music panel",
+            stringResource(R.string.phone_media_hide_title),
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
             style = MaterialTheme.typography.titleSmall,
         )
@@ -258,7 +258,7 @@ private fun PhoneMediaBlacklistSection() {
         val packages = labels.keys.filter { it != context.packageName }.sortedWith(compareBy<String>({ labels[it]?.lowercase() }, { it }))
         if (packages.isEmpty()) {
             Text(
-                "Play music on your phone to discover additional apps you can exclude.",
+                stringResource(R.string.phone_media_hide_empty),
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 style = MaterialTheme.typography.bodySmall,
             )

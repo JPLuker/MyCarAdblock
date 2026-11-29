@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.view.View
 import io.github.sirionero.mycar.MyCarLog
+import io.github.sirionero.mycar.R
+import io.github.sirionero.mycar.Words
 
 /**
  * Minimal interface owned by the base APK. Implementations may live in an on-demand
@@ -74,11 +76,11 @@ object CinemaGeckoBridge {
         // A SIGSEGV kills the process even with ad blocking OFF. Guard the *entire* Gecko
         // startup, not just WebExtensionController. Never retry automatically on next drive.
         if (!CinemaGeckoAttemptPolicy.shouldStart(CinemaGeckoAttemptGuard.interrupted(context))) {
-            onFailure("Firefox crashed while starting last time. Android WebView still works. To retry Firefox, select Android WebView in phone settings, then select Firefox again.")
+            onFailure(Words.get(R.string.cinema_firefox_crashed_last))
             return null
         }
         if (!CinemaGeckoAttemptGuard.begin(context)) {
-            onFailure("Firefox could not save its startup checkpoint. Use Android WebView.")
+            onFailure(Words.get(R.string.cinema_firefox_checkpoint))
             return null
         }
         return runCatching {
@@ -97,7 +99,7 @@ object CinemaGeckoBridge {
             // A class-loader, missing split manifest component or GeckoRuntime startup error
             // cannot be diagnosed from the exception's short type name alone.
             MyCarLog.e("cinema: GeckoView initialization failed", it, tag = "CINEMA")
-            onFailure("Firefox could not start. Choose Android WebView; see the myCar log for details.")
+            onFailure(Words.get(R.string.cinema_firefox_start))
         }.getOrNull()
     }
 }

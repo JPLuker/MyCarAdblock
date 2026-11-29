@@ -1,5 +1,6 @@
 package io.github.sirionero.mycar.car
 
+import androidx.compose.ui.res.stringResource
 import android.widget.FrameLayout
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -160,7 +161,7 @@ internal fun CinemaGeckoSiteView(site: CinemaSite, startAt: String?, active: Boo
                     if (instance == null) {
                         // The bridge may already have provided the actionable crash-loop error.
                         // Do not overwrite it with a generic missing-split message.
-                        if (failure == null) failure = "Optional Firefox engine is not installed or could not start."
+                        if (failure == null) failure = io.github.sirionero.mycar.Words.get(io.github.sirionero.mycar.R.string.cinema_engine_not_installed)
                         FrameLayout(ctx)
                     } else {
                         browser = instance
@@ -190,8 +191,8 @@ internal fun CinemaGeckoSiteView(site: CinemaSite, startAt: String?, active: Boo
             }
             if (failure != null) {
                 PageCover(
-                    "Firefox engine unavailable",
-                    (failure ?: "") + "\n\nTap to use the built-in Android WebView.",
+                    stringResource(io.github.sirionero.mycar.R.string.cinema_engine_unavailable_title),
+                    (failure ?: "") + "\n\n" + stringResource(io.github.sirionero.mycar.R.string.cinema_engine_use_webview),
                 ) {
                     Cinema.setBrowserEngine(CinemaBrowserEngine.ANDROID_WEBVIEW)
                     failure = null

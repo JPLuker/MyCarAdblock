@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Phone media beside the map, its settings, and notification privacy. -->
+<resources>
+    <string name="phone_media_none">手机上没有正在播放的内容</string>
+    <string name="phone_media_section">手机播放器控制</string>
+    <string name="phone_media_footer">车辆会跟随手机当前的媒体会话。隐藏的应用不会出现在地图旁的手机播放器中。</string>
+    <string name="phone_media_access">允许访问通知</string>
+    <string name="phone_media_access_detail">用于显示手机上的 Spotify 和其他播放器</string>
+    <string name="phone_media_hide_title">在手机播放器中隐藏应用</string>
+    <string name="phone_media_hide_empty">在手机上播放音乐，即可找到更多可隐藏的应用。</string>
+    <string name="notification_privacy_section">通知隐私</string>
+    <string name="notification_privacy_footer">默认为“私密”。即使隐藏通知，车上仍会显示手机音乐。</string>
+    <string name="notification_privacy_full">完整显示</string>
+    <string name="notification_privacy_full_detail">显示发件人、内容和操作</string>
+    <string name="notification_privacy_private">私密</string>
+    <string name="notification_privacy_private_detail">仅显示“新通知”：不显示应用、发件人、内容或操作</string>
+    <string name="notification_privacy_off">不显示</string>
+    <string name="notification_privacy_off_detail">不在车上显示手机通知</string>
+    <string name="notification_private_label">通知</string>
+    <string name="notification_private_title">新通知</string>
+</resources>

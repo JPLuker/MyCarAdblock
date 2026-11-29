@@ -26,7 +26,7 @@ class CinemaSignedXpiInstallerImpl : CinemaSignedXpiInstaller {
         check(!this.finished && installation == null) { "This XPI importer is already used." }
         val runtime = CinemaGeckoRuntime.get(context.applicationContext)
         check(CinemaExtensionPrompts.beginUserXpi(runtime)) {
-            "Another signed XPI permission request is pending."
+            said(io.github.sirionero.mycar.R.string.cinema_xpi_pending)
         }
         val uri = Uri.fromFile(xpiFile).toString()
         try {
@@ -38,18 +38,18 @@ class CinemaSignedXpiInstallerImpl : CinemaSignedXpiInstaller {
             request.accept({ extension ->
                 done()
                 if (extension == null || extension.id.isBlank()) {
-                    finished(null, "Firefox did not confirm the signed extension.")
+                    finished(null, said(io.github.sirionero.mycar.R.string.cinema_xpi_unconfirmed))
                 } else {
                     MyCarLog.i("cinema: signed user XPI installed (id=${extension.id})", "CINEMA")
                     finished(extension.id, null)
                 }
             }, { error ->
                 done()
-                finished(null, "Firefox rejected the extension: ${error?.message ?: "invalid signature or permissions"}")
+                finished(null, said(io.github.sirionero.mycar.R.string.cinema_xpi_rejected, error))
             })
         } catch (failure: Exception) {
             done()
-            finished(null, "Firefox extension installation failed: ${failure.message ?: "unknown error"}")
+            finished(null, said(io.github.sirionero.mycar.R.string.cinema_xpi_install_failed, failure))
         }
     }
 
@@ -71,10 +71,10 @@ class CinemaSignedXpiInstallerImpl : CinemaSignedXpiInstaller {
                 }
                 finished(entries, null)
             }, { failure ->
-                finished(null, "Could not list Firefox extensions: ${failure?.message ?: "unknown error"}")
+                finished(null, said(io.github.sirionero.mycar.R.string.cinema_xpi_list, failure))
             })
         } catch (failure: Exception) {
-            finished(null, "Could not list Firefox extensions: ${failure.message ?: "unknown error"}")
+            finished(null, said(io.github.sirionero.mycar.R.string.cinema_xpi_list, failure))
         }
     }
 
@@ -85,7 +85,7 @@ class CinemaSignedXpiInstallerImpl : CinemaSignedXpiInstaller {
         finished: (String?) -> Unit,
     ) {
         if (!CinemaExtensionManagementPolicy.userManaged(id)) {
-            finished("Use the dedicated Cinema setting for this extension.")
+            finished(said(io.github.sirionero.mycar.R.string.cinema_xpi_builtin))
             return
         }
         try {
@@ -93,7 +93,7 @@ class CinemaSignedXpiInstallerImpl : CinemaSignedXpiInstaller {
             controller.list().accept({ extensions ->
                 val extension = extensions?.firstOrNull { it.id == id && !it.isBuiltIn }
                 if (extension == null) {
-                    finished("Firefox extension not found.")
+                    finished(said(io.github.sirionero.mycar.R.string.cinema_xpi_not_found))
                 } else if (extension.metaData.enabled == enabled) {
                     finished(null)
                 } else {
@@ -104,12 +104,12 @@ class CinemaSignedXpiInstallerImpl : CinemaSignedXpiInstaller {
                     }
                     operation.accept({ result ->
                         finished(if (result != null && result.metaData.enabled == enabled) null
-                            else "Firefox did not confirm this extension state.")
-                    }, { error -> finished("Extension setting failed: ${error?.message ?: "unknown error"}") })
+                            else said(io.github.sirionero.mycar.R.string.cinema_xpi_state_unconfirmed))
+                    }, { error -> finished(said(io.github.sirionero.mycar.R.string.cinema_xpi_setting_failed, error)) })
                 }
-            }, { failure -> finished("Could not inspect this extension: ${failure?.message ?: "unknown error"}") })
+            }, { failure -> finished(said(io.github.sirionero.mycar.R.string.cinema_xpi_inspect, failure)) })
         } catch (failure: Exception) {
-            finished("Extension setting failed: ${failure.message ?: "unknown error"}")
+            finished(said(io.github.sirionero.mycar.R.string.cinema_xpi_setting_failed, failure))
         }
     }
 
@@ -119,7 +119,7 @@ class CinemaSignedXpiInstallerImpl : CinemaSignedXpiInstaller {
         finished: (String?) -> Unit,
     ) {
         if (!CinemaExtensionManagementPolicy.userManaged(id)) {
-            finished("Use the dedicated Cinema setting for this extension.")
+            finished(said(io.github.sirionero.mycar.R.string.cinema_xpi_builtin))
             return
         }
         try {
@@ -127,16 +127,16 @@ class CinemaSignedXpiInstallerImpl : CinemaSignedXpiInstaller {
             controller.list().accept({ extensions ->
                 val extension = extensions?.firstOrNull { it.id == id && !it.isBuiltIn }
                 if (extension == null) {
-                    finished("Firefox extension not found.")
+                    finished(said(io.github.sirionero.mycar.R.string.cinema_xpi_not_found))
                 } else {
                     controller.uninstall(extension).accept(
                         { finished(null) },
-                        { failure -> finished("Could not uninstall extension: ${failure?.message ?: "unknown error"}") },
+                        { failure -> finished(said(io.github.sirionero.mycar.R.string.cinema_xpi_uninstall, failure)) },
                     )
                 }
-            }, { failure -> finished("Could not inspect extensions: ${failure?.message ?: "unknown error"}") })
+            }, { failure -> finished(said(io.github.sirionero.mycar.R.string.cinema_xpi_inspect, failure)) })
         } catch (failure: Exception) {
-            finished("Could not uninstall extension: ${failure.message ?: "unknown error"}")
+            finished(said(io.github.sirionero.mycar.R.string.cinema_xpi_uninstall, failure))
         }
     }
 

@@ -45,7 +45,7 @@ internal object CinemaUBlock {
                 }
                 action.accept({ toggled ->
                     if (toggled == null || toggled.metaData.enabled != enabled) {
-                        onError("Firefox did not confirm the requested uBlock Origin state.")
+                        onError(said(io.github.sirionero.mycar.R.string.cinema_firefox_ub_unconfirmed))
                     } else {
                         MyCarLog.i("gecko: signed uBlock Origin ${if (enabled) "enabled" else "disabled"}", "CINEMA")
                         if (enabled) checkForUpdate(context, controller, toggled)
@@ -80,14 +80,14 @@ internal object CinemaUBlock {
                             }
                         } else {
                             if (extension != null) controller.uninstall(extension)
-                            onError("The downloaded add-on was not uBlock Origin.")
+                            onError(said(io.github.sirionero.mycar.R.string.cinema_firefox_ub_wrong))
                         }
                     }, { failure ->
-                        onError("Official uBlock Origin could not be installed: ${failure?.message ?: "unknown error"}")
+                        onError(said(io.github.sirionero.mycar.R.string.cinema_firefox_ub_install, failure))
                     })
             }
         }, { failure ->
-            onError("Firefox add-ons could not be checked: ${failure?.message ?: "unknown error"}")
+            onError(said(io.github.sirionero.mycar.R.string.cinema_firefox_addons_check, failure))
         })
     }
     /** GeckoView does not automatically keep external extensions current. Check at most daily. */

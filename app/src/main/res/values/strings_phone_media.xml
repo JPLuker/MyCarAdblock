@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Phone media beside the map, its settings, and notification privacy. -->
+<resources>
+    <string name="phone_media_none">No phone media playing</string>
+    <string name="phone_media_section">Phone media controls</string>
+    <string name="phone_media_footer">The car follows the phone\'s active media session. Hidden apps never appear in the phone player beside the map.</string>
+    <string name="phone_media_access">Allow notification access</string>
+    <string name="phone_media_access_detail">Needed to see Spotify and other players on the phone</string>
+    <string name="phone_media_hide_title">Hide apps from the phone player</string>
+    <string name="phone_media_hide_empty">Play music on your phone to find more apps you can hide.</string>
+    <string name="notification_privacy_section">Notification privacy</string>
+    <string name="notification_privacy_footer">Private is the default. Music from the phone still shows in the car when notifications are hidden.</string>
+    <string name="notification_privacy_full">Full show</string>
+    <string name="notification_privacy_full_detail">Show who sent it, what it says and its actions</string>
+    <string name="notification_privacy_private">Private show</string>
+    <string name="notification_privacy_private_detail">Only “New notification”: no app, sender, text or actions</string>
+    <string name="notification_privacy_off">No show</string>
+    <string name="notification_privacy_off_detail">Don\'t show phone notifications in the car</string>
+    <string name="notification_private_label">Notification</string>
+    <string name="notification_private_title">New notification</string>
+</resources>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Phone media beside the map, its settings, and notification privacy. -->
+<resources>
+    <string name="phone_media_none">Nada tocando no celular</string>
+    <string name="phone_media_section">Controles dos players do celular</string>
+    <string name="phone_media_footer">O carro acompanha a sessão de mídia ativa do celular. Apps ocultos nunca aparecem no player do celular ao lado do mapa.</string>
+    <string name="phone_media_access">Permitir acesso às notificações</string>
+    <string name="phone_media_access_detail">Necessário para ver o Spotify e outros players do celular</string>
+    <string name="phone_media_hide_title">Ocultar apps do player do celular</string>
+    <string name="phone_media_hide_empty">Toque música no celular para encontrar mais apps para ocultar.</string>
+    <string name="notification_privacy_section">Privacidade das notificações</string>
+    <string name="notification_privacy_footer">Privado é o padrão. A música do celular continua aparecendo no carro mesmo com as notificações ocultas.</string>
+    <string name="notification_privacy_full">Mostrar tudo</string>
+    <string name="notification_privacy_full_detail">Mostra o remetente, o texto e as ações</string>
+    <string name="notification_privacy_private">Privado</string>
+    <string name="notification_privacy_private_detail">Só “Nova notificação”: sem app, remetente, texto ou ações</string>
+    <string name="notification_privacy_off">Não mostrar</string>
+    <string name="notification_privacy_off_detail">Não mostrar as notificações do celular no carro</string>
+    <string name="notification_private_label">Notificação</string>
+    <string name="notification_private_title">Nova notificação</string>
+</resources>

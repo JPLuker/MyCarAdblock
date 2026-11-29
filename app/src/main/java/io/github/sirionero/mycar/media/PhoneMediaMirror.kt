@@ -41,6 +41,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.sirionero.mycar.MyCarLog
+import io.github.sirionero.mycar.R
+import androidx.compose.ui.res.stringResource
 import io.github.sirionero.mycar.notify.MyCarNotificationListener
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -283,7 +285,7 @@ fun PhoneMediaMirrorPanel(modifier: Modifier = Modifier, onClose: (() -> Unit)? 
     Box(modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
             if (current == null) {
-                Text("No phone media playing", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.phone_media_none), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 return@Column
             }
             val art = current.art
@@ -305,23 +307,23 @@ fun PhoneMediaMirrorPanel(modifier: Modifier = Modifier, onClose: (() -> Unit)? 
             Spacer(Modifier.size(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 GsIconButton(
-                    MediaIcons.Previous, "Previous", PhoneMediaMirror::previous,
+                    MediaIcons.Previous, stringResource(R.string.car_player_previous), PhoneMediaMirror::previous,
                     enabled = current.can(PlaybackState.ACTION_SKIP_TO_PREVIOUS), size = 56.dp, shape = CircleShape,
                 )
                 GsIconButton(
                     if (current.playing) MediaIcons.Pause else Icons.Filled.PlayArrow,
-                    if (current.playing) "Pause" else "Play", PhoneMediaMirror::playPause,
+                    stringResource(if (current.playing) R.string.car_player_pause else R.string.car_player_play), PhoneMediaMirror::playPause,
                     tone = GsTone.Primary, size = 64.dp, iconSize = 32.dp, shape = CircleShape,
                 )
                 GsIconButton(
-                    MediaIcons.Next, "Next", PhoneMediaMirror::next,
+                    MediaIcons.Next, stringResource(R.string.car_player_next), PhoneMediaMirror::next,
                     enabled = current.can(PlaybackState.ACTION_SKIP_TO_NEXT), size = 56.dp, shape = CircleShape,
                 )
             }
         }
         if (onClose != null && current != null) {
             GsIconButton(
-                Icons.Filled.Close, "Close", onClose,
+                Icons.Filled.Close, stringResource(R.string.car_player_close), onClose,
                 Modifier.align(Alignment.TopEnd).padding(10.dp), size = 52.dp, shape = CircleShape,
             )
         }

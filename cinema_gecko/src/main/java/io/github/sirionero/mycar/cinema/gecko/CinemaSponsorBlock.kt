@@ -49,10 +49,10 @@ internal object CinemaSponsorBlock {
                             if (enabled) checkForUpdate(context, controller, updated)
                             onReady()
                         } else {
-                            onError("Firefox did not confirm the requested SponsorBlock state.")
+                            onError(said(io.github.sirionero.mycar.R.string.cinema_firefox_sb_unconfirmed))
                         }
                     }, { failure ->
-                        onError("SponsorBlock could not be toggled: ${failure?.message ?: "unknown error"}")
+                        onError(said(io.github.sirionero.mycar.R.string.cinema_firefox_sb_switch, failure))
                     })
                 }
                 !enabled -> {
@@ -65,7 +65,7 @@ internal object CinemaSponsorBlock {
                         .accept({ extension ->
                             if (extension?.id != ID) {
                                 if (extension != null) controller.uninstall(extension)
-                                onError("Downloaded extension ID does not match official SponsorBlock.")
+                                onError(said(io.github.sirionero.mycar.R.string.cinema_firefox_sb_wrong))
                             } else if (extension.metaData.enabled) {
                                 MyCarLog.i("gecko: signed SponsorBlock installed and enabled", "CINEMA")
                                 onReady()
@@ -76,19 +76,19 @@ internal object CinemaSponsorBlock {
                                             MyCarLog.i("gecko: signed SponsorBlock enabled after install", "CINEMA")
                                             onReady()
                                         } else {
-                                            onError("SponsorBlock installed but could not be enabled.")
+                                            onError(said(io.github.sirionero.mycar.R.string.cinema_firefox_sb_enable))
                                         }
                                     }, { failure ->
-                                        onError("SponsorBlock enabling failed: ${failure?.message ?: "unknown error"}")
+                                        onError(said(io.github.sirionero.mycar.R.string.cinema_firefox_sb_enable, failure))
                                     })
                             }
                         }, { failure ->
-                            onError("Official SponsorBlock could not be installed: ${failure?.message ?: "unknown error"}")
+                            onError(said(io.github.sirionero.mycar.R.string.cinema_firefox_sb_install, failure))
                         })
                 }
             }
         }, { failure ->
-            onError("Firefox could not inspect SponsorBlock: ${failure?.message ?: "unknown error"}")
+            onError(said(io.github.sirionero.mycar.R.string.cinema_firefox_sb_check, failure))
         })
     }
 

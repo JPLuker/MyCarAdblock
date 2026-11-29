@@ -5,6 +5,8 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import io.github.sirionero.mycar.MyCarLog
+import io.github.sirionero.mycar.R
+import io.github.sirionero.mycar.Words
 import java.io.File
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
@@ -73,7 +75,7 @@ object CinemaSignedXpi {
         val app = context.applicationContext
         if (!CinemaGeckoBridge.installed(app)) {
             inProgress.set(false)
-            state.value = Status.Failed("Install the Firefox engine before importing an extension.")
+            state.value = Status.Failed(Words.get(R.string.cinema_xpi_need_engine))
             return
         }
         state.value = Status.Reading
@@ -81,7 +83,7 @@ object CinemaSignedXpi {
             var xpi: File? = null
             try {
                 val folder = File(app.cacheDir, "cinema-signed-xpi")
-                check(folder.isDirectory || folder.mkdirs()) { "Cannot create a private extension cache." }
+                if (!folder.isDirectory && !folder.mkdirs()) throw Said(Words.get(R.string.cinema_xpi_unreadable))
                 // Delete abandoned imports from earlier killed processes, never user files.
                 folder.listFiles()?.filter {
                     it.isFile && it.name.endsWith(".xpi") &&
@@ -90,7 +92,7 @@ object CinemaSignedXpi {
                 val temporary = File(folder, "${UUID.randomUUID()}.xpi")
                 xpi = temporary
                 val input = app.contentResolver.openInputStream(uri)
-                    ?: throw IllegalArgumentException("Cannot open the selected document.")
+                    ?: throw Said(Words.get(R.string.cinema_xpi_unreadable))
                 input.use { source ->
                     temporary.outputStream().use { out ->
                         val buffer = ByteArray(64 * 1024)
@@ -99,17 +101,16 @@ object CinemaSignedXpi {
                             val length = source.read(buffer)
                             if (length < 0) break
                             total += length
-                            require(total <= MAX_BYTES) { "Extension exceeds the 25 MB import limit." }
+                            if (total > MAX_BYTES) throw Said(Words.get(R.string.cinema_xpi_too_big))
                             out.write(buffer, 0, length)
                         }
                     }
                 }
-                require(temporary.length() > 0L) { "The selected file is empty." }
+                if (temporary.length() <= 0L) throw Said(Words.get(R.string.cinema_xpi_empty))
                 ZipFile(temporary).use { zip ->
                     val manifest = zip.getEntry("manifest.json")
-                    require(manifest != null && !manifest.isDirectory &&
-                            manifest.size in 1L..(1024L * 1024L)) {
-                        "The selected file is not a valid Firefox XPI (manifest.json missing)."
+                    if (manifest == null || manifest.isDirectory || manifest.size !in 1L..(1024L * 1024L)) {
+                        throw Said(Words.get(R.string.cinema_xpi_not_xpi))
                     }
                     // Imported packages cannot silently replace the two official add-ons
                     // controlled by Cinema's dedicated settings.
@@ -118,8 +119,8 @@ object CinemaSignedXpi {
                     val gecko = root.optJSONObject("browser_specific_settings")?.optJSONObject("gecko")
                         ?: root.optJSONObject("applications")?.optJSONObject("gecko")
                     val statedId = gecko?.optString("id").orEmpty()
-                    require(statedId.isBlank() || CinemaExtensionManagementPolicy.userManaged(statedId)) {
-                        "Use Cinema settings to manage uBlock Origin and SponsorBlock."
+                    if (!(statedId.isBlank() || CinemaExtensionManagementPolicy.userManaged(statedId))) {
+                        throw Said(Words.get(R.string.cinema_xpi_builtin))
                     }
                 }
                 val selectedFile = temporary
@@ -132,7 +133,7 @@ object CinemaSignedXpi {
                             finished = true
                             CinemaExtensionConsent.decide(false)
                             activeInstaller?.cancel()
-                            complete(selectedFile, null, "Firefox extension installation timed out.")
+                            complete(selectedFile, null, Words.get(R.string.cinema_xpi_timeout))
                         }
                     }
                     main.postDelayed(timeout, INSTALL_TIMEOUT_MS)
@@ -154,7 +155,7 @@ object CinemaSignedXpi {
                             finished = true
                             main.removeCallbacks(timeout)
                             MyCarLog.e("cinema: could not load signed XPI installer", failure, tag = "CINEMA")
-                            complete(selectedFile, null, "Firefox's extension installer could not start.")
+                            complete(selectedFile, null, Words.get(R.string.cinema_xpi_no_start))
                         }
                     }
                 }
@@ -162,7 +163,7 @@ object CinemaSignedXpi {
                 val disposable = xpi
                 main.post {
                     MyCarLog.w("cinema: XPI import rejected (${failure.javaClass.simpleName})", "CINEMA")
-                    complete(disposable, null, failure.message ?: "Firefox extension file could not be read.")
+                    complete(disposable, null, (failure as? Said)?.message ?: Words.get(R.string.cinema_xpi_unreadable))
                 }
             }
         }, "CinemaSignedXpiImport").start()
@@ -226,18 +227,21 @@ object CinemaSignedXpi {
             action(installer, app)
         } catch (failure: Exception) {
             MyCarLog.e("cinema: extension management could not start", failure, tag = "CINEMA")
-            managementMessageFlow.value = "Firefox extension management is unavailable."
+            managementMessageFlow.value = Words.get(R.string.cinema_xpi_unavailable)
             managing.set(false)
             managementBusyFlow.value = false
         }
     }
+
+    /** A reason to tell the driver as it is, already in myCar's language. */
+    private class Said(message: String) : IllegalArgumentException(message)
 
     private fun complete(file: File?, id: String?, error: String?) {
         file?.delete()
         state.value = if (error == null && !id.isNullOrBlank()) {
             Status.Installed(id)
         } else {
-            Status.Failed(error ?: "Firefox did not confirm extension installation.")
+            Status.Failed(error ?: Words.get(R.string.cinema_xpi_unconfirmed))
         }
         inProgress.set(false)
     }

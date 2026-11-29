@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Phone media beside the map, its settings, and notification privacy. -->
+<resources>
+    <string name="phone_media_none">Nessun audio in riproduzione sul telefono</string>
+    <string name="phone_media_section">Controlli dei lettori del telefono</string>
+    <string name="phone_media_footer">L\'auto segue la sessione multimediale attiva del telefono. Le app nascoste non compaiono mai nel lettore del telefono accanto alla mappa.</string>
+    <string name="phone_media_access">Consenti l\'accesso alle notifiche</string>
+    <string name="phone_media_access_detail">Serve per vedere Spotify e gli altri lettori del telefono</string>
+    <string name="phone_media_hide_title">Nascondi app dal lettore del telefono</string>
+    <string name="phone_media_hide_empty">Fai partire la musica sul telefono per trovare altre app da nascondere.</string>
+    <string name="notification_privacy_section">Privacy delle notifiche</string>
+    <string name="notification_privacy_footer">Privato è la scelta predefinita. La musica del telefono resta visibile in auto anche con le notifiche nascoste.</string>
+    <string name="notification_privacy_full">Mostra tutto</string>
+    <string name="notification_privacy_full_detail">Mostra mittente, testo e azioni</string>
+    <string name="notification_privacy_private">Privato</string>
+    <string name="notification_privacy_private_detail">Solo «Nuova notifica»: niente app, mittente, testo o azioni</string>
+    <string name="notification_privacy_off">Non mostrare</string>
+    <string name="notification_privacy_off_detail">Non mostrare le notifiche del telefono in auto</string>
+    <string name="notification_private_label">Notifica</string>
+    <string name="notification_private_title">Nuova notifica</string>
+</resources>

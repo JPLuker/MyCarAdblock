@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Phone media beside the map, its settings, and notification privacy. -->
+<resources>
+    <string name="phone_media_none">Auf dem Handy läuft gerade nichts</string>
+    <string name="phone_media_section">Steuerung der Player auf dem Handy</string>
+    <string name="phone_media_footer">Das Auto folgt der aktiven Mediensitzung des Handys. Ausgeblendete Apps erscheinen nie im Handy-Player neben der Karte.</string>
+    <string name="phone_media_access">Zugriff auf Benachrichtigungen erlauben</string>
+    <string name="phone_media_access_detail">Nötig, um Spotify und andere Player auf dem Handy zu sehen</string>
+    <string name="phone_media_hide_title">Apps im Handy-Player ausblenden</string>
+    <string name="phone_media_hide_empty">Spiel auf dem Handy Musik ab, um weitere Apps zum Ausblenden zu finden.</string>
+    <string name="notification_privacy_section">Datenschutz bei Benachrichtigungen</string>
+    <string name="notification_privacy_footer">Privat ist voreingestellt. Musik vom Handy erscheint im Auto auch bei ausgeblendeten Benachrichtigungen.</string>
+    <string name="notification_privacy_full">Alles zeigen</string>
+    <string name="notification_privacy_full_detail">Zeigt Absender, Text und Aktionen</string>
+    <string name="notification_privacy_private">Privat</string>
+    <string name="notification_privacy_private_detail">Nur „Neue Benachrichtigung“: keine App, kein Absender, kein Text, keine Aktionen</string>
+    <string name="notification_privacy_off">Nicht zeigen</string>
+    <string name="notification_privacy_off_detail">Keine Handy-Benachrichtigungen im Auto zeigen</string>
+    <string name="notification_private_label">Benachrichtigung</string>
+    <string name="notification_private_title">Neue Benachrichtigung</string>
+</resources>

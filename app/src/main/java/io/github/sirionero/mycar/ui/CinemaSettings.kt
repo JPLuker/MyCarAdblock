@@ -150,13 +150,14 @@ internal fun CinemaSection() {
         )
         SettingsDivider()
         SettingsRow(
-            "Browser settings",
+            stringResource(R.string.cinema_browser_settings),
             Modifier.clickable { browserSettingsOpen = !browserSettingsOpen },
-            subtitle = if (browserEngine == CinemaBrowserEngine.FIREFOX_GECKOVIEW)
-                "Firefox · Manage engine, blocking and extensions"
-            else "Android WebView · Manage engine and blocking",
+            subtitle = stringResource(
+                if (browserEngine == CinemaBrowserEngine.FIREFOX_GECKOVIEW) R.string.cinema_browser_settings_gecko
+                else R.string.cinema_browser_settings_webview,
+            ),
             trailing = {
-                Text(if (browserSettingsOpen) "Hide" else "Open",
+                Text(stringResource(if (browserSettingsOpen) R.string.cinema_browser_hide else R.string.common_open),
                     color = MaterialTheme.colorScheme.primary)
             },
         )

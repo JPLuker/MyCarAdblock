@@ -112,7 +112,7 @@ class GeckoBrowserFactory : CinemaBrowserFactory {
             override fun onCrash(session: GeckoSession) {
                 if (!result.isClosed) {
                     MyCarLog.w("gecko: content process crashed; Java host is still running", "CINEMA")
-                    onFailure("Firefox's page process stopped. Switch to Android WebView or try reopening this site.")
+                    onFailure(said(io.github.sirionero.mycar.R.string.cinema_firefox_page_stopped))
                 }
             }
         }
@@ -265,14 +265,14 @@ private class RunningSession(
             if (settled.compareAndSet(false, true)) {
                 pendingTimeout = null
                 applyingBlocking = false
-                failBlocking("Firefox could not confirm the ad-block setting. Use Android WebView or retry.")
+                failBlocking(said(io.github.sirionero.mycar.R.string.cinema_firefox_adblock_unconfirmed))
             }
         }
         pendingTimeout = timeout
         if (!handler.postDelayed(timeout, 30_000L)) {
             pendingTimeout = null
             applyingBlocking = false
-            failBlocking("Firefox could not schedule extension initialization.")
+            failBlocking(said(io.github.sirionero.mycar.R.string.cinema_firefox_extensions_start))
             return
         }
         MyCarLog.i("gecko: synchronizing signed uBlock Origin (enabled=$requested)", "CINEMA")
@@ -304,7 +304,7 @@ private class RunningSession(
                 pendingTimeout = null
                 applyingBlocking = false
                 MyCarLog.e("gecko: extension state synchronization threw", failure, "CINEMA")
-                if (!isClosed) failBlocking("Firefox could not apply its ad-block setting.")
+                if (!isClosed) failBlocking(said(io.github.sirionero.mycar.R.string.cinema_firefox_adblock_apply))
             }
         }
     }
@@ -318,14 +318,14 @@ private class RunningSession(
             if (settled.compareAndSet(false, true)) {
                 pendingTimeout = null
                 applyingBlocking = false
-                failSponsorBlock(requested, "SponsorBlock initialization timed out.")
+                failSponsorBlock(requested, said(io.github.sirionero.mycar.R.string.cinema_firefox_sb_timeout))
             }
         }
         pendingTimeout = timeout
         if (!handler.postDelayed(timeout, 30_000L)) {
             pendingTimeout = null
             applyingBlocking = false
-            failSponsorBlock(requested, "SponsorBlock initialization could not be scheduled.")
+            failSponsorBlock(requested, said(io.github.sirionero.mycar.R.string.cinema_firefox_sb_start))
             return
         }
         try {
@@ -354,7 +354,7 @@ private class RunningSession(
                 pendingTimeout = null
                 applyingBlocking = false
                 MyCarLog.e("gecko: SponsorBlock synchronization threw", failure, "CINEMA")
-                if (!isClosed) failSponsorBlock(requested, "SponsorBlock could not initialize.")
+                if (!isClosed) failSponsorBlock(requested, said(io.github.sirionero.mycar.R.string.cinema_firefox_sb_start))
             }
         }
     }
@@ -368,7 +368,7 @@ private class RunningSession(
             // against YouTube. Never claim it was disabled or continue browsing.
             pause()
             CinemaGeckoAttemptGuard.finish(context)
-            onFailure("Firefox could not disable SponsorBlock. Use Android WebView or retry after restarting Firefox.")
+            onFailure(said(io.github.sirionero.mycar.R.string.cinema_firefox_sb_disable))
             return
         }
         // Failed opt-in is harmless to the existing page, so preserve browser access.
@@ -435,7 +435,7 @@ private class RunningSession(
         runCatching { session.loadUri(initialUrl) }
             .onFailure {
                 MyCarLog.e("gecko: navigation failed", it, "CINEMA")
-                onFailure("Firefox could not navigate to this website.")
+                onFailure(said(io.github.sirionero.mycar.R.string.cinema_firefox_navigate))
             }
     }
 
@@ -580,7 +580,7 @@ private fun findGeckoResourceSplit(context: Context): java.io.File {
             }.getOrDefault(false)
         }
         ?: throw IllegalStateException(
-            "Firefox's installed feature is missing assets/omni.ja. Import the matching Gecko ZIP again.",
+            said(io.github.sirionero.mycar.R.string.cinema_firefox_incomplete),
         )
     return apk
 }

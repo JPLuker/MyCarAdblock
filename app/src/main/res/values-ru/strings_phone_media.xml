@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Phone media beside the map, its settings, and notification privacy. -->
+<resources>
+    <string name="phone_media_none">На телефоне ничего не воспроизводится</string>
+    <string name="phone_media_section">Управление плеерами телефона</string>
+    <string name="phone_media_footer">Автомобиль следует за активным медиасеансом телефона. Скрытые приложения никогда не появляются в плеере телефона рядом с картой.</string>
+    <string name="phone_media_access">Разрешить доступ к уведомлениям</string>
+    <string name="phone_media_access_detail">Нужно, чтобы видеть Spotify и другие плееры телефона</string>
+    <string name="phone_media_hide_title">Скрыть приложения из плеера телефона</string>
+    <string name="phone_media_hide_empty">Включите музыку на телефоне, чтобы найти другие приложения для скрытия.</string>
+    <string name="notification_privacy_section">Конфиденциальность уведомлений</string>
+    <string name="notification_privacy_footer">По умолчанию выбрано «Скрыто». Музыка с телефона видна в автомобиле, даже если уведомления скрыты.</string>
+    <string name="notification_privacy_full">Показывать всё</string>
+    <string name="notification_privacy_full_detail">Показывать отправителя, текст и действия</string>
+    <string name="notification_privacy_private">Скрыто</string>
+    <string name="notification_privacy_private_detail">Только «Новое уведомление»: без приложения, отправителя, текста и действий</string>
+    <string name="notification_privacy_off">Не показывать</string>
+    <string name="notification_privacy_off_detail">Не показывать уведомления телефона в автомобиле</string>
+    <string name="notification_private_label">Уведомление</string>
+    <string name="notification_private_title">Новое уведомление</string>
+</resources>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Phone media beside the map, its settings, and notification privacy. -->
+<resources>
+    <string name="phone_media_none">Δεν παίζει τίποτα στο τηλέφωνο</string>
+    <string name="phone_media_section">Έλεγχος εφαρμογών αναπαραγωγής του τηλεφώνου</string>
+    <string name="phone_media_footer">Το αυτοκίνητο ακολουθεί την ενεργή αναπαραγωγή του τηλεφώνου. Οι κρυφές εφαρμογές δεν εμφανίζονται ποτέ στο πρόγραμμα αναπαραγωγής του τηλεφώνου δίπλα στον χάρτη.</string>
+    <string name="phone_media_access">Να επιτρέπεται η πρόσβαση στις ειδοποιήσεις</string>
+    <string name="phone_media_access_detail">Απαιτείται για να εμφανίζονται το Spotify και άλλες εφαρμογές αναπαραγωγής</string>
+    <string name="phone_media_hide_title">Απόκρυψη εφαρμογών από το πρόγραμμα αναπαραγωγής</string>
+    <string name="phone_media_hide_empty">Παίξτε μουσική στο τηλέφωνο για να βρείτε κι άλλες εφαρμογές προς απόκρυψη.</string>
+    <string name="notification_privacy_section">Απόρρητο ειδοποιήσεων</string>
+    <string name="notification_privacy_footer">Το «Ιδιωτικά» είναι η προεπιλογή. Η μουσική του τηλεφώνου εξακολουθεί να εμφανίζεται στο αυτοκίνητο ακόμα κι αν κρύψετε τις ειδοποιήσεις.</string>
+    <string name="notification_privacy_full">Πλήρης εμφάνιση</string>
+    <string name="notification_privacy_full_detail">Εμφανίζει αποστολέα, κείμενο και ενέργειες</string>
+    <string name="notification_privacy_private">Ιδιωτικά</string>
+    <string name="notification_privacy_private_detail">Μόνο «Νέα ειδοποίηση»: χωρίς εφαρμογή, αποστολέα, κείμενο ή ενέργειες</string>
+    <string name="notification_privacy_off">Καμία εμφάνιση</string>
+    <string name="notification_privacy_off_detail">Να μην εμφανίζονται οι ειδοποιήσεις του τηλεφώνου στο αυτοκίνητο</string>
+    <string name="notification_private_label">Ειδοποίηση</string>
+    <string name="notification_private_title">Νέα ειδοποίηση</string>
+</resources>

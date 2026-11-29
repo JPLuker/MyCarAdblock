@@ -11,6 +11,8 @@ import android.provider.Settings
 import android.util.AtomicFile
 import io.github.sirionero.mycar.BuildConfig
 import io.github.sirionero.mycar.MyCarLog
+import io.github.sirionero.mycar.R
+import io.github.sirionero.mycar.Words
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -125,8 +127,8 @@ object CinemaGeckoInstaller {
             } catch (error: Exception) {
                 archive(app).delete()
                 receipt(app).delete()
-                MyCarLog.w("cinema: optional Gecko download failed (" + error.javaClass.simpleName + ")")
-                flow.value = Status.Failed(error.message ?: "Optional browser download failed")
+                MyCarLog.w("cinema: optional Gecko download failed (" + error.javaClass.simpleName + ": " + error.message + ")")
+                flow.value = Status.Failed(shown(error, R.string.cinema_engine_download_failed))
             }
         }, "mycar-gecko-download").start()
     }
@@ -184,7 +186,8 @@ object CinemaGeckoInstaller {
             } catch (error: Exception) {
                 archive(app).delete()
                 receipt(app).delete()
-                flow.value = Status.Failed(error.message ?: "Could not import the test engine")
+                MyCarLog.w("cinema: optional Gecko import failed (" + error.javaClass.simpleName + ": " + error.message + ")")
+                flow.value = Status.Failed(shown(error, R.string.cinema_engine_import_failed))
             } finally {
                 partial.delete()
             }
@@ -213,7 +216,7 @@ object CinemaGeckoInstaller {
     fun install(context: Context) {
         if (flow.value !is Status.Downloaded) return
         if (!context.packageManager.canRequestPackageInstalls()) {
-            flow.value = Status.Failed("Allow installations from myCar in Android settings, then download again.")
+            flow.value = Status.Failed(Words.get(R.string.cinema_engine_allow_install))
             return
         }
         val app = context.applicationContext
@@ -265,8 +268,8 @@ object CinemaGeckoInstaller {
                 }
             } catch (e: Exception) {
                 if (sessionId >= 0) runCatching { installer.abandonSession(sessionId) }
-                flow.value = Status.Failed("Firefox installation failed: " + (e.message ?: e.javaClass.simpleName))
-                MyCarLog.w("cinema: split installation error: " + e.javaClass.simpleName)
+                flow.value = Status.Failed(shown(e, R.string.cinema_engine_install_failed))
+                MyCarLog.w("cinema: split installation error: " + e.javaClass.simpleName + ": " + e.message)
             }
         }, "mycar-gecko-install").start()
     }
@@ -281,10 +284,10 @@ object CinemaGeckoInstaller {
                     intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
                 }
                 if (confirm == null) {
-                    flow.value = Status.Failed("Android did not provide an installation confirmation")
+                    flow.value = Status.Failed(Words.get(R.string.cinema_engine_no_confirmation))
                 } else {
                     runCatching { context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                        .onFailure { flow.value = Status.Failed("Could not show Android's installation confirmation") }
+                        .onFailure { flow.value = Status.Failed(Words.get(R.string.cinema_engine_no_confirmation)) }
                 }
             }
             PackageInstaller.STATUS_SUCCESS -> {
@@ -293,7 +296,7 @@ object CinemaGeckoInstaller {
                 flow.value = if (CinemaGeckoBridge.installed(context)) {
                     Status.RestartRequired
                 } else {
-                    Status.Failed("Android reported success but the feature is missing. Restart myCar.")
+                    Status.Failed(Words.get(R.string.cinema_engine_missing_after))
                 }
             }
             else -> {
@@ -310,17 +313,23 @@ object CinemaGeckoInstaller {
                     message.contains("certificate", ignoreCase = true)
                 flow.value = if (signatureMismatch) {
                     Status.Failed(
-                        "Firefox ZIP does not match this installed myCar Debug app.",
+                        Words.get(R.string.settings_cinema_engine_signing_error),
                         signingMismatch = true,
                     )
                 } else {
-                    Status.Failed("Firefox engine installation failed. Choose the matching ZIP and retry.")
+                    Status.Failed(Words.get(R.string.cinema_engine_install_failed))
                 }
             }
         }
     }
 
     private data class Asset(val url: String, val size: Long, val sha256: String)
+
+    /** A problem worth telling the driver as it is, already in myCar's language; any other is technical (logged). */
+    private class Shown(message: String) : IOException(message)
+
+    private fun shown(error: Throwable, otherwise: Int): String =
+        (error as? Shown)?.message ?: Words.get(otherwise)
 
     /** A download receipt is only a hint for the UI; installation always re-hashes the ZIP. */
     private fun saveReceipt(context: Context, asset: Asset) {
@@ -343,7 +352,7 @@ object CinemaGeckoInstaller {
 
     private fun readReceipt(context: Context, zip: File): Pair<Long, String> {
         if (!zip.isFile || zip.length() !in 1..ZIP_MAX_BYTES) {
-            throw IOException("Optional browser package is missing")
+            throw Shown(Words.get(R.string.cinema_engine_cache_stale))
         }
         val payload = JSONObject(AtomicFile(receipt(context)).openRead().bufferedReader().use { it.readText() })
         val length = payload.optLong("size")
@@ -351,7 +360,7 @@ object CinemaGeckoInstaller {
         if (payload.optString("version") != BuildConfig.VERSION_NAME ||
             payload.optInt("versionCode", -1) != BuildConfig.VERSION_CODE ||
             length != zip.length() || !digest.matches(Regex("[a-f0-9]{64}"))) {
-            throw IOException("Cached optional browser does not match this app release")
+            throw Shown(Words.get(R.string.cinema_engine_cache_stale))
         }
         return length to digest
     }
@@ -372,7 +381,7 @@ object CinemaGeckoInstaller {
         }
         val actual = md.digest().joinToString("") { "%02x".format(it) }
         if (read != expectedLength || actual != expectedDigest) {
-            throw IOException("Cached optional engine failed SHA-256 verification. Download it again.")
+            throw Shown(Words.get(R.string.cinema_engine_integrity))
         }
     }
 
@@ -387,9 +396,9 @@ object CinemaGeckoInstaller {
         connection.setRequestProperty("User-Agent", "MyCarAdblock/$version")
         try {
             if (connection.responseCode !in 200..299) {
-                throw IOException(
-                    if (BuildConfig.DEBUG) "No Firefox engine published for this debug build ($tag). Install the APK from a Build run that published one, or import its ZIP."
-                    else "No matching GeckoView release for myCar $version",
+                throw Shown(
+                    if (BuildConfig.DEBUG) Words.get(R.string.cinema_engine_not_published_debug, tag)
+                    else Words.get(R.string.cinema_engine_not_published, version),
                 )
             }
             val body = connection.inputStream.bufferedReader().use { it.readText().take(1_000_001) }
@@ -401,7 +410,10 @@ object CinemaGeckoInstaller {
             val assets = release.optJSONArray("assets") ?: throw IOException("No release assets")
             val entry = (0 until assets.length()).map { assets.getJSONObject(it) }
                 .firstOrNull { it.optString("name") == ASSET }
-                ?: throw IOException("Optional engine is not published for this version yet")
+                ?: throw Shown(
+                    if (BuildConfig.DEBUG) Words.get(R.string.cinema_engine_not_published_debug, tag)
+                    else Words.get(R.string.cinema_engine_not_published, version),
+                )
             val url = entry.getString("browser_download_url")
             val size = entry.getLong("size")
             val sha = entry.optString("digest").removePrefix("sha256:")
@@ -445,7 +457,7 @@ object CinemaGeckoInstaller {
             }
             val actual = digest.digest().joinToString("") { "%02x".format(it) }
             if (written != asset.size || !actual.equals(asset.sha256, ignoreCase = true)) {
-                throw IOException("Optional engine failed integrity verification")
+                throw Shown(Words.get(R.string.cinema_engine_integrity))
             }
             if (cancelled.get()) throw InterruptedException()
             if (into.exists() && !into.delete()) throw IOException("Cannot replace cached engine")
