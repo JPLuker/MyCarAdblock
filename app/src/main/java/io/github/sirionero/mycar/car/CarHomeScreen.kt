@@ -26,6 +26,13 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import android.media.session.PlaybackState
+import android.os.SystemClock
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.rememberUpdatedState
+import io.github.sirionero.mycar.MyCarLog
+import io.github.sirionero.mycar.media.PhoneMediaMirror
+import io.github.sirionero.mycar.media.PhoneMediaPick
+import io.github.sirionero.mycar.media.PhonePanelReopen
 import io.github.sirionero.mycar.media.MediaArt
 import io.github.sirionero.mycar.media.Lyrics
 import io.github.sirionero.mycar.media.LyricsAnswer
@@ -101,33 +108,35 @@ fun CarHome(forceMapOnly: Boolean = false, mapSurfaceVisible: Boolean = true) {
     // and every width of the map is a new surface for its app (two hand-overs: Vela redraws the map).
     // Opening stays immediate; music closed by the driver (no music app any more) closes it at once.
     val mediaApp by CarServices.mediaApp.collectAsStateWithLifecycle()
+    // The phone's own player (Spotify, NPR... over Bluetooth): followed while Home is up, one state for
+    // the whole car screen (see PhoneMediaMirror). It takes the column when the car's own music isn't on,
+    // or is paused while the phone plays another app (PhoneMediaPick.mirrorWins).
     val contextForMirror = LocalContext.current
-    var phoneSession by remember { mutableStateOf(false) }
-    var phonePlaying by remember { mutableStateOf(false) }
-    var lastMirroredPackage by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(contextForMirror) {
-        while (true) {
-            val session = io.github.sirionero.mycar.media.PhoneMediaMirror.current(contextForMirror)
-            phoneSession = session != null
-            phonePlaying = session?.playbackState?.state == PlaybackState.STATE_PLAYING
-            val pkg = session?.packageName
-            if (pkg != lastMirroredPackage) {
-                io.github.sirionero.mycar.MyCarLog.i("phone media: selected session ${pkg ?: "none"}, state=${session?.playbackState?.state}")
-                lastMirroredPackage = pkg
-            }
-            delay(1000)
-        }
+    DisposableEffect(Unit) {
+        PhoneMediaMirror.acquire(contextForMirror)
+        onDispose { PhoneMediaMirror.release() }
     }
-    val musicOn = (phase == CarMedia.Phase.READY && now.isActive) || phoneSession
-    // A newly detected playing phone session should bring back the player even if the previous
-    // music app left the panel closed. Never repeatedly reopen it after the driver closes it.
-    var lastPlayingPackage by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(phonePlaying, lastMirroredPackage) {
-        if (phonePlaying && lastMirroredPackage != null && lastPlayingPackage != lastMirroredPackage) {
-            if (sideApp == null && navigator.sidePanel == SidePanel.NONE) navigator.showSidePane()
-            lastPlayingPackage = lastMirroredPackage
+    val phoneNow by PhoneMediaMirror.current.collectAsStateWithLifecycle()
+    val carActive = phase == CarMedia.Phase.READY && now.isActive
+    val carPlaying = carActive && now.state == PlaybackState.STATE_PLAYING
+    val phoneSession = PhoneMediaPick.mirrorWins(
+        phoneNow?.let { PhoneMediaPick.Candidate(it.packageName, it.state, it.title.isNotBlank()) },
+        mediaApp?.component?.packageName, carActive, carPlaying,
+    )
+    val musicOn = carActive || phoneSession
+    // A phone app that starts a new listening session brings the column back even if the driver closed it
+    // before; a pause and resume, a track change or a short gap keep their close (see PhonePanelReopen).
+    val reopen = remember { PhonePanelReopen() }
+    val phonePlaying = phoneSession && phoneNow?.playing == true
+    val phonePackage = phoneNow?.packageName?.takeIf { phoneSession }
+    val sideAppNow by rememberUpdatedState(sideApp)
+    LaunchedEffect(phonePackage, phonePlaying) {
+        if (reopen.update(phonePackage, phonePlaying, SystemClock.elapsedRealtime()) &&
+            sideAppNow == null && navigator.sidePanel == SidePanel.NONE
+        ) {
+            MyCarLog.i("phone media: $phonePackage started a new session, music column back")
+            navigator.showSidePane()
         }
-        if (!phonePlaying) lastPlayingPackage = null
     }
     var musicShown by remember { mutableStateOf(musicOn) }
     LaunchedEffect(musicOn, mediaApp) {
@@ -168,6 +177,14 @@ fun CarHome(forceMapOnly: Boolean = false, mapSurfaceVisible: Boolean = true) {
     val reserved = starting && sideChoice == SidePaneChoice.MUSIC && sideApp == null && mediaApp != null &&
         phase != CarMedia.Phase.REJECTED
     val splitScreen = !forceMapOnly && panel != SidePanel.NONE && (sideApp != null || musicShown || reserved)
+    // What the column beside the map shows, and why not when it doesn't: one line per change, for the logs.
+    val columnFor = when {
+        splitScreen && sideApp != null -> "app ${sideApp.shownLabel}"
+        splitScreen && phoneSession -> "phone player $phonePackage"
+        splitScreen -> "car player"
+        else -> "nothing (forceMapOnly=$forceMapOnly panel=$panel musicShown=$musicShown phone=${phoneNow?.packageName}:${phoneNow?.state} car=${phase.name}:${now.state})"
+    }
+    LaunchedEffect(columnFor) { MyCarLog.i("home: beside the map: $columnFor") }
     // The music beside the map at the size chosen for it (Small, Medium, Large): an app's own screen
     // there keeps its size.
     val playerSize by CarSettings.playerSize.collectAsStateWithLifecycle()
@@ -205,7 +222,7 @@ fun CarHome(forceMapOnly: Boolean = false, mapSurfaceVisible: Boolean = true) {
                 // it: that hole keeps to the panel's rounded clip, and the wallpaper covers the rest.
                 .then(if (split) Modifier.raisedPanel().background(MaterialTheme.colorScheme.surface) else Modifier),
         ) {
-            MapPane(navStatus, frame, inView, mapSurfaceVisible, mini = miniNow.takeIf { miniPlayerShows(miniOn, navigator.miniPlayerHidden, musicShown, split, inView, panning) })
+            MapPane(navStatus, frame, inView, mapSurfaceVisible, mini = miniNow.takeIf { miniPlayerShows(miniOn, navigator.miniPlayerHidden, musicShown, split, inView, panning) && (miniNow.isActive || !phoneSession) })
         }
         // The column's panel at the screen's own density, outside the player's size: its corners, rim and
         // shadow match the map's at any size. Painted over at the corners for Plancia's web page.
@@ -226,7 +243,7 @@ fun CarHome(forceMapOnly: Boolean = false, mapSurfaceVisible: Boolean = true) {
                     sideApp?.builtIn == BuiltInApps.Plancia -> AppPlaceholder("Plancia", null, side, builtInId = BuiltInApps.Plancia.id, raised = false)
                     panel == SidePanel.LYRICS -> SideLyrics(shownNow, side)
                     sideMedia != null -> SideMediaPane(sideMedia, shownNow, side)
-                    else -> if (phoneSession) io.github.sirionero.mycar.media.PhoneMediaMirrorPanel(side) else GlassDockedPlayer(shownNow, side, startingApp = mediaApp?.label?.takeIf { reserved && !shownNow.isActive })
+                    else -> if (phoneSession) io.github.sirionero.mycar.media.PhoneMediaMirrorPanel(side, onClose = navigator::closeSidePanel) else GlassDockedPlayer(shownNow, side, startingApp = mediaApp?.label?.takeIf { reserved && !shownNow.isActive })
                 }
             }
         }

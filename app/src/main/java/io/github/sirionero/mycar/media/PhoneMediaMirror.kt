@@ -2,108 +2,299 @@ package io.github.sirionero.mycar.media
 
 import android.content.ComponentName
 import android.content.Context
-import android.provider.Settings
-import android.text.TextUtils
-import android.media.MediaMetadata
 import android.graphics.Bitmap
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.style.TextOverflow
+import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextAlign
+import io.github.sirionero.mycar.car.MediaIcons
+import io.github.sirionero.mycar.car.theme.GsIconButton
+import io.github.sirionero.mycar.car.theme.GsTone
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.sirionero.mycar.MyCarLog
 import io.github.sirionero.mycar.notify.MyCarNotificationListener
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
-/** The phone's active playback session, independent of the car's selected media app. */
+/** What the phone's chosen media session shows: plain values, so the car redraws only on a change. */
+data class PhoneNow(
+    val packageName: String,
+    val appLabel: String,
+    val title: String,
+    val artist: String,
+    val art: Bitmap?,
+    val state: Int,
+    val actions: Long,
+) {
+    val playing get() = state == PlaybackState.STATE_PLAYING
+    fun can(action: Long) = actions and action != 0L
+}
+
+/**
+ * The phone's active playback sessions (Spotify, NPR, any player), independent of the car's selected
+ * media app: one observable state for the whole car screen.
+ *
+ * Listener driven: Android tells us when sessions come and go ([MediaSessionManager.OnActiveSessionsChangedListener])
+ * and each session when its state or song changes ([MediaController.Callback]). Reading sessions needs myCar's
+ * notification access; without it a slow check retries, so granting it mid-drive works without a restart.
+ * Held by whoever shows it ([acquire]/[release]): nothing runs when no car screen is up.
+ */
 object PhoneMediaMirror {
     private const val PREF = "phone_media_mirror"
     private const val BLOCKED = "blocked_packages"
+    /** Safety net and access retry: Android's callbacks carry the real changes. */
+    private const val CHECK_MS = 5_000L
+
     fun blocked(context: Context): Set<String> =
         context.getSharedPreferences(PREF, Context.MODE_PRIVATE).getStringSet(BLOCKED, emptySet()).orEmpty().toSet()
+
     fun setBlocked(context: Context, packageName: String, blocked: Boolean) {
         val updated = blocked(context).toMutableSet()
         if (blocked) updated.add(packageName) else updated.remove(packageName)
         context.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putStringSet(BLOCKED, updated).apply()
+        MyCarLog.i("phone media: ${if (blocked) "blocked" else "unblocked"} $packageName")
+        main.post { refresh() }
     }
+
     fun hasNotificationAccess(context: Context): Boolean {
         val enabled = Settings.Secure.getString(context.contentResolver, "enabled_notification_listeners") ?: return false
         return enabled.split(':').any { ComponentName.unflattenFromString(it)?.packageName == context.packageName }
     }
-    fun allSessions(context: Context): List<MediaController> = try {
-        context.getSystemService(MediaSessionManager::class.java)
-            .getActiveSessions(ComponentName(context, MyCarNotificationListener::class.java))
 
+    private fun listener(context: Context) = ComponentName(context, MyCarNotificationListener::class.java)
+
+    /** Every active session, blocked or not (the phone's settings list them for blocking). */
+    fun allSessions(context: Context): List<MediaController> = try {
+        context.getSystemService(MediaSessionManager::class.java).getActiveSessions(listener(context))
     } catch (e: SecurityException) {
-        io.github.sirionero.mycar.MyCarLog.w("phone media: notification listener access denied: ${e.message}")
         emptyList()
     }
-    fun sessions(context: Context): List<MediaController> = allSessions(context).filter { it.packageName !in blocked(context) }
-    fun current(context: Context): MediaController? {
-        val all = sessions(context)
-        return all.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING }
-            ?: all.firstOrNull { it.playbackState?.state == PlaybackState.STATE_BUFFERING }
-            ?: all.firstOrNull { it.metadata?.getString(MediaMetadata.METADATA_KEY_TITLE) != null }
-    }
-}
 
-@Composable
-fun PhoneMediaMirrorPanel(modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    var controller by remember { mutableStateOf<MediaController?>(null) }
-    var revision by remember { mutableStateOf(0) }
-    LaunchedEffect(context) {
-        while (true) {
-            controller = PhoneMediaMirror.current(context)
-            revision++
-            delay(1000)
+    private val _current = MutableStateFlow<PhoneNow?>(null)
+    /** The session the car mirrors, or null (see [PhoneMediaPick.choose]). */
+    val current: StateFlow<PhoneNow?> = _current.asStateFlow()
+
+    private val _access = MutableStateFlow(true)
+    /** Whether Android lets myCar read the phone's sessions (notification access). */
+    val access: StateFlow<Boolean> = _access.asStateFlow()
+
+    private val main = Handler(Looper.getMainLooper())
+    private var app: Context? = null
+    private var holders = 0
+    private var registered = false
+    /** The system's order: most recently active first. */
+    private var sessions: List<MediaController> = emptyList()
+    private val callbacks = HashMap<android.media.session.MediaSession.Token, MediaController.Callback>()
+    private var chosen: MediaController? = null
+    private val labels = HashMap<String, String>()
+    private var lastLog: String? = null
+
+    private val sessionsChanged = MediaSessionManager.OnActiveSessionsChangedListener { list -> track(list.orEmpty()) }
+
+    private val check = object : Runnable {
+        override fun run() {
+            if (holders == 0) return
+            if (!registered) register() else app?.let { track(allSessions(it)) }
+            main.postDelayed(this, CHECK_MS)
         }
     }
-    val current = controller
-    val metadata = current?.metadata
-    val state = current?.playbackState
-    // revision intentionally triggers a refresh for track changes on the same session.
-    val title = remember(revision) { metadata?.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty() }
-    val artist = remember(revision) { metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST).orEmpty() }
-    val artwork: Bitmap? = remember(revision) { metadata?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) ?: metadata?.getBitmap(MediaMetadata.METADATA_KEY_ART) }
-    val appName = remember(revision) { current?.packageName?.let { pkg -> runCatching { val info = context.packageManager.getApplicationInfo(pkg, 0); context.packageManager.getApplicationLabel(info).toString() }.getOrDefault(pkg) }.orEmpty() }
-    Column(modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-        if (current == null) {
-            Text("No phone media playing")
-        } else {
-            if (artwork != null) Image(artwork.asImageBitmap(), contentDescription = "Album artwork", modifier = Modifier.size(120.dp), contentScale = ContentScale.Crop)
-            Spacer(Modifier.size(8.dp))
-            Text(appName, style = androidx.compose.material3.MaterialTheme.typography.labelMedium)
-            Text(title.ifBlank { "Phone media" }, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (artist.isNotBlank()) Text(artist)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Button(enabled = state != null && (state.actions and PlaybackState.ACTION_SKIP_TO_PREVIOUS) != 0L, onClick = { current.transportControls.skipToPrevious() }) { Text("Previous") }
-                Button(onClick = {
-                    if (state?.state == PlaybackState.STATE_PLAYING) current.transportControls.pause()
-                    else current.transportControls.play()
-                }) { Text(if (state?.state == PlaybackState.STATE_PLAYING) "Pause" else "Play") }
-                Button(enabled = state != null && (state.actions and PlaybackState.ACTION_SKIP_TO_NEXT) != 0L, onClick = { current.transportControls.skipToNext() }) { Text("Next") }
+
+    /** Start following the phone's sessions (main thread); every [acquire] needs its [release]. */
+    fun acquire(context: Context) {
+        if (holders++ > 0) return
+        app = context.applicationContext
+        register()
+        main.postDelayed(check, CHECK_MS)
+    }
+
+    fun release() {
+        if (holders == 0 || --holders > 0) return
+        main.removeCallbacks(check)
+        val context = app
+        if (registered && context != null) {
+            runCatching { context.getSystemService(MediaSessionManager::class.java).removeOnActiveSessionsChangedListener(sessionsChanged) }
+        }
+        registered = false
+        track(emptyList())
+        app = null
+        lastLog = null
+    }
+
+    private fun register() {
+        val context = app ?: return
+        val manager = context.getSystemService(MediaSessionManager::class.java)
+        try {
+            manager.addOnActiveSessionsChangedListener(sessionsChanged, listener(context), main)
+            registered = true
+            if (!_access.value) MyCarLog.i("phone media: notification access granted, following sessions")
+            _access.value = true
+            track(manager.getActiveSessions(listener(context)))
+        } catch (e: SecurityException) {
+            if (_access.value) MyCarLog.w("phone media: no notification access, can't see Spotify or other phone players (${e.message})")
+            _access.value = false
+            track(emptyList())
+        }
+    }
+
+    private fun track(list: List<MediaController>) {
+        val tokens = list.map { it.sessionToken }.toSet()
+        callbacks.keys.filter { it !in tokens }.forEach { token ->
+            val callback = callbacks.remove(token)
+            sessions.firstOrNull { it.sessionToken == token }?.let { c -> callback?.let(c::unregisterCallback) }
+        }
+        list.forEach { controller ->
+            if (controller.sessionToken !in callbacks) {
+                val callback = object : MediaController.Callback() {
+                    override fun onPlaybackStateChanged(state: PlaybackState?) = refresh()
+                    override fun onMetadataChanged(metadata: MediaMetadata?) = refresh()
+                    override fun onSessionDestroyed() = refresh()
+                }
+                runCatching { controller.registerCallback(callback, main) }
+                callbacks[controller.sessionToken] = callback
             }
+        }
+        sessions = list
+        refresh()
+    }
+
+    private fun refresh() {
+        val context = app
+        if (context == null) {
+            chosen = null
+            _current.value = null
+            return
+        }
+        val blocked = blocked(context)
+        val candidates = sessions.map { c ->
+            PhoneMediaPick.Candidate(c.packageName, c.playbackState?.state ?: PlaybackState.STATE_NONE, !c.metadata?.getString(MediaMetadata.METADATA_KEY_TITLE).isNullOrBlank())
+        }
+        val pick = PhoneMediaPick.choose(candidates, blocked, context.packageName)
+        val controller = pick?.let { p -> sessions.getOrNull(candidates.indexOfFirst { it === p }) }
+        chosen = controller
+        _current.value = controller?.let { now(context, it) }
+        val line = "phone media: access=${_access.value} sessions=${sessions.size} " +
+            "(${candidates.joinToString { "${it.packageName}:${it.state}" }}) blocked=${blocked.size} selected=${pick?.packageName ?: "none"}:${pick?.state}"
+        if (line != lastLog) {
+            MyCarLog.i(line)
+            lastLog = line
+        }
+    }
+
+    private fun now(context: Context, controller: MediaController): PhoneNow {
+        val metadata = controller.metadata
+        val state = controller.playbackState
+        val pkg = controller.packageName
+        val label = labels.getOrPut(pkg) {
+            runCatching {
+                val pm = context.packageManager
+                pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
+            }.getOrDefault(pkg)
+        }
+        return PhoneNow(
+            packageName = pkg,
+            appLabel = label,
+            title = metadata?.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty(),
+            artist = (metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: metadata?.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST)).orEmpty(),
+            art = metadata?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) ?: metadata?.getBitmap(MediaMetadata.METADATA_KEY_ART),
+            state = state?.state ?: PlaybackState.STATE_NONE,
+            actions = state?.actions ?: 0L,
+        )
+    }
+
+    /** The chosen session's buttons; a session that went away in between does nothing. */
+    fun playPause() {
+        val c = chosen ?: return
+        runCatching { if (c.playbackState?.state == PlaybackState.STATE_PLAYING) c.transportControls.pause() else c.transportControls.play() }
+    }
+
+    fun next() { runCatching { chosen?.transportControls?.skipToNext() } }
+
+    fun previous() { runCatching { chosen?.transportControls?.skipToPrevious() } }
+}
+
+/**
+ * The phone's own player beside the map: whatever [PhoneMediaMirror] picked, with its app, song, cover and
+ * the buttons its session offers. Its X closes the column for this listening session ([onClose]); the dock's
+ * song brings it back, and so does a new session (see PhonePanelReopen).
+ */
+@Composable
+fun PhoneMediaMirrorPanel(modifier: Modifier = Modifier, onClose: (() -> Unit)? = null) {
+    val now by PhoneMediaMirror.current.collectAsStateWithLifecycle()
+    val current = now
+    Box(modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+            if (current == null) {
+                Text("No phone media playing", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                return@Column
+            }
+            val art = current.art
+            if (art != null) {
+                Image(
+                    art.asImageBitmap(), contentDescription = null,
+                    modifier = Modifier.size(140.dp).clip(RoundedCornerShape(16.dp)), contentScale = ContentScale.Crop,
+                )
+                Spacer(Modifier.size(12.dp))
+            }
+            Text(current.appLabel, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            Text(
+                current.title.ifBlank { current.appLabel }, style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+            )
+            if (current.artist.isNotBlank()) {
+                Text(current.artist, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Spacer(Modifier.size(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                GsIconButton(
+                    MediaIcons.Previous, "Previous", PhoneMediaMirror::previous,
+                    enabled = current.can(PlaybackState.ACTION_SKIP_TO_PREVIOUS), size = 56.dp, shape = CircleShape,
+                )
+                GsIconButton(
+                    if (current.playing) MediaIcons.Pause else Icons.Filled.PlayArrow,
+                    if (current.playing) "Pause" else "Play", PhoneMediaMirror::playPause,
+                    tone = GsTone.Primary, size = 64.dp, iconSize = 32.dp, shape = CircleShape,
+                )
+                GsIconButton(
+                    MediaIcons.Next, "Next", PhoneMediaMirror::next,
+                    enabled = current.can(PlaybackState.ACTION_SKIP_TO_NEXT), size = 56.dp, shape = CircleShape,
+                )
+            }
+        }
+        if (onClose != null && current != null) {
+            GsIconButton(
+                Icons.Filled.Close, "Close", onClose,
+                Modifier.align(Alignment.TopEnd).padding(10.dp), size = 52.dp, shape = CircleShape,
+            )
         }
     }
 }

@@ -113,6 +113,10 @@ internal fun CarDock(navigator: CarNavigator, modifier: Modifier = Modifier) {
     val mediaPhase by media.phase.collectAsState()
     val now by media.now.collectAsState()
     val mediaShown = mediaPhase == CarMedia.Phase.READY && now.isActive
+    // The phone's own player (Spotify over Bluetooth...) when the car's music isn't on: its song in the
+    // same place, so the driver can bring its column back after closing it (see PhoneMediaMirror).
+    val phoneNow by io.github.sirionero.mycar.media.PhoneMediaMirror.current.collectAsState()
+    val phoneShown = !mediaShown && phoneNow != null
     val jollyOn by JollySetting.shown.collectAsState()
 
     // A pinned app that's also open keeps its pinned place, marked with a dot. The map has its own
@@ -157,6 +161,7 @@ internal fun CarDock(navigator: CarNavigator, modifier: Modifier = Modifier) {
                     add(DockSlot("cinema_resume") { DockCinema(navigator) })
                 }
                 if (mediaShown) add(DockSlot("media") { DockNowPlaying(navigator) })
+                else phoneNow?.let { phone -> add(DockSlot("phone_media") { DockPhoneMedia(navigator, phone) }) }
                 (pinned + open).forEach { entry ->
                     entry.componentId?.let { id -> add(DockSlot(id) { DockApp(entry, running, navigator, frame) }) }
                 }
@@ -167,7 +172,7 @@ internal fun CarDock(navigator: CarNavigator, modifier: Modifier = Modifier) {
             val jolly = jollyOn && maxHeight - JollyRoom >= MyCarSize.TouchTarget
             val room = maxHeight - (if (jolly) JollyRoom else MyCarSpace.S - DockGap)
             val fit = ((room + DockGap) / (MyCarSize.TouchTarget + DockGap)).toInt().coerceAtLeast(0)
-            val songShown = mediaShown && slots.take(fit).any { it.key == "media" }
+            val songShown = (mediaShown || phoneShown) && slots.take(fit).any { it.key == "media" || it.key == "phone_media" }
             SideEffect { navigator.dockShowsSong = songShown }
             Column(
                 verticalArrangement = Arrangement.spacedBy(DockGap),
@@ -436,6 +441,62 @@ private fun DockNowPlaying(navigator: CarNavigator) {
         }
     }
 }
+
+/**
+ * The phone's own player's song (see PhoneMediaMirror): its cover or its app's icon, the same badge.
+ * Tap to show or hide its column beside the map.
+ */
+@Composable
+private fun DockPhoneMedia(navigator: CarNavigator, phone: io.github.sirionero.mycar.media.PhoneNow) {
+    val context = LocalContext.current
+    val appIcon = remember(phone.packageName) {
+        runCatching {
+            io.github.sirionero.mycar.car.design.squareAppIcon(context.packageManager.getApplicationIcon(phone.packageName), PHONE_ICON_PX).asImageBitmap()
+        }.getOrNull()
+    }
+    val nowPlaying = stringResource(R.string.car_dock_now_playing)
+    DockItem(
+        selected = navigator.current == CarScreen.Home && navigator.onMapPage && navigator.sidePanel == SidePanel.CONTROLS,
+        onClick = { navigator.togglePlayerDock() },
+        description = listOf(phone.title, phone.artist).filter { it.isNotBlank() }.joinToString(" - ").ifEmpty { nowPlaying },
+        onLongClick = { navigator.togglePlayerDock() },
+    ) {
+        Box(Modifier.size(MyCarSize.DockIcon)) {
+            val cover = phone.art
+            if (cover != null) {
+                Image(
+                    cover.asImageBitmap(),
+                    contentDescription = null,
+                    modifier = Modifier.size(MyCarSize.DockIcon).clip(AppIconShape),
+                    contentScale = ContentScale.Crop,
+                )
+            } else {
+                AppIcon(appIcon, null, MyCarSize.DockIcon)
+            }
+            Box(
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .offset(x = 4.dp, y = 4.dp)
+                    .size(22.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                    .padding(2.dp)
+                    .clip(CircleShape)
+                    .background(if (phone.playing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    MediaIcons.Equalizer,
+                    contentDescription = null,
+                    modifier = Modifier.size(12.dp),
+                    tint = if (phone.playing) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+private const val PHONE_ICON_PX = 128
 
 /** A pinned or open app. Tapping brings it back without reconnecting if it's open; long press opens its menu. */
 @Composable
