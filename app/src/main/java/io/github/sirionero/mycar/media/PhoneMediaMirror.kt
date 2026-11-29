@@ -142,7 +142,18 @@ object PhoneMediaMirror {
     private val check = object : Runnable {
         override fun run() {
             if (holders == 0) return
-            if (!registered) register() else app?.let { track(allSessions(it)) }
+            if (!registered) register() else app?.let { context ->
+                try {
+                    track(context.getSystemService(MediaSessionManager::class.java).getActiveSessions(listener(context)))
+                } catch (e: SecurityException) {
+                    // Notification access taken away mid-drive: say so, and keep checking for its return.
+                    runCatching { context.getSystemService(MediaSessionManager::class.java).removeOnActiveSessionsChangedListener(sessionsChanged) }
+                    registered = false
+                    if (_access.value) MyCarLog.w("phone media: notification access revoked (${e.message})")
+                    _access.value = false
+                    track(emptyList())
+                }
+            }
             main.postDelayed(this, CHECK_MS)
         }
     }

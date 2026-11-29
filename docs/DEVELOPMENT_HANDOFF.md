@@ -4,8 +4,8 @@
 **Repository:** https://github.com/JPLuker/MyCarAdblock  
 **Active branch:** `feature/cinema-adblock`  
 **PR:** https://github.com/JPLuker/MyCarAdblock/pull/1 (open; do not merge yet)  
-**Verified HEAD at handoff:** `b024cffffd0050822908bf8b1f79190da9de4aa8`  
-**CI:** PASS — https://github.com/JPLuker/MyCarAdblock/actions/runs/46290793470
+**Previous verified HEAD:** `b024cffffd0050822908bf8b1f79190da9de4aa8` (CI run 46290793470)  
+**Test builds:** each run of Build on this branch publishes a pre-release `debug-<versionCode>` with the debug APK, its matching Firefox engine ZIP and SHA256SUMS: https://github.com/JPLuker/MyCarAdblock/releases (always use the newest `debug-*`; recheck CI before claiming anything).
 
 ## Objective and boundaries
 
@@ -18,7 +18,30 @@ Finish the existing Cinema/Firefox/phone-media PR to **code complete**, fix regr
 - User reported **PASS on physical car** for: Cinema full-width Vela Maps surface layering; Maps + Cinema split rendering; YouTube controls unobstructed; Firefox keyboard no dropped characters. Do not needlessly reopen these unless a regression appears.
 - User reported **FAIL** for Spotify phone media mirroring: Spotify was actively playing via Bluetooth but the car showed full-width Vela Maps without the expected music panel. The fixes below are source/CI verified only, **not device verified**.
 
-## Recently implemented commits
+## Session of 2026-11-29 (evening): what changed
+
+Status legend: **committed** / **CI-verified** (build, unit tests, translations, emulator base-APK startup, publish) / **device-verified**.
+
+| Item | Committed | CI | Device |
+|---|---|---|---|
+| Phone media: one listener-driven state (`PhoneMediaMirror`), pure rules `PhoneMediaPick` + `PhonePanelReopen` with tests, panel X, dock song for phone media, logs | yes | yes | **no** |
+| Blacklist: phone-only players listed before they play (browser services, Media3 session services, media-button receivers), sorted by label; access row refreshes | yes | yes | **no** |
+| Notification privacy: `NotificationRedaction` (+ tests), Private blanks package/icon/actions/lines/missed call, tightening clears history/popup/dot and stops a read-aloud, private read-aloud says only "New notification." | yes | yes | **no** |
+| Firefox engine without manual ZIP: debug builds download from their own `debug-<versionCode>` pre-release; release builds unchanged (`v<versionName>`, asset `myCar-gecko-arm64-v8a.zip`, matches release.yml) | yes | yes (publish job ran, asset digest present, URL matches `trustedUrl`) | **no** |
+
+### Phone media design
+- `PhoneMediaMirror.acquire/release` (held by `CarHome` while the car screen is up). Android's `OnActiveSessionsChangedListener` + a `MediaController.Callback` per session drive `PhoneMediaMirror.current: StateFlow<PhoneNow?>`; a 5 s check retries registration (access granted or revoked mid-drive). No more 1 s polls.
+- Pick: PLAYING > BUFFERING/CONNECTING > paused with a title; STOPPED/NONE/ERROR never; myCar's own sessions (Xonos inside, web players) excluded; blocked apps excluded.
+- `mirrorWins`: car player keeps the column while it plays or is the same app; another phone app playing takes over from a paused car player.
+- Reopen after the driver's X only for a new listening session: another app, or the same app after 30 s not playing. Pause/resume, track change and short gaps keep the close. The dock shows the phone song so the driver can bring the column back.
+- Logs to look for in a device log: `phone media: access=… sessions=N (pkg:state, …) blocked=N selected=pkg:state`, `phone media: … started a new session, music column back`, `home: beside the map: …` (says what the column shows or exactly why nothing: forceMapOnly, panel, musicShown, phone and car state).
+
+### Known gaps / follow-ups
+- New user-visible strings in the phone-media and privacy UI are English-only (same as the earlier commits on this branch); upstream rule is 9 languages + piratesco. Translate before merge.
+- Private mode: a private notification still pops up for alert-worthy posts (by design: "New notification"). Switching Off/Private → Full does not re-seed notifications already on the phone; new ones show in full.
+- Debug pre-releases are public on the releases page; only the newest 3 are kept. The updater ignores `debug-*` tags.
+
+## Earlier commits on this branch
 
 - `720b0f65`: bring back music panel for newly playing phone media sessions; respect explicit close during the same playback session; add session-change logs.
 - `3aae8b27`: expose notification listener access state and log SecurityException rather than silently swallowing it.
@@ -28,13 +51,27 @@ Finish the existing Cinema/Firefox/phone-media PR to **code complete**, fix regr
 - `2796b2c1`: redact mirrored notifications in PRIVATE and suppress them in OFF; FULL retains content/actions.
 - `b024cfff`: Full / Private / No show radio controls under Settings > General.
 
-## Open implementation work — priority order
+## Implementation work — priority order (items 1-4 code complete as of 2026-11-29 evening; device verification pending)
 
 1. **Spotify and phone-media reliability.** Inspect `media/PhoneMediaMirror.kt`, `car/CarHomeScreen.kt`, `car/CarNavigator.kt`, `notify/MyCarNotificationListener.kt`, and `ui/MusicSettings.kt`. Current implementation polls `MediaSessionManager.getActiveSessions(ComponentName(...))` once per second; the UI independently polls again. Prefer one lifecycle-aware observable media state, listen for active-session and controller changes, prioritize PLAYING > BUFFERING > metadata-bearing paused sessions, and log listener access/session count/selected package/panel visibility. Check `forceMapOnly`, `SidePanel.NONE`, `sideApp`, and `musicShown` conditions. Avoid forcibly reopening the panel after a deliberate user close. Test Spotify/NPR switching, pause/resume, album art and transport actions, Bluetooth audio routing, and blacklist persistence.
 2. **Blacklist usability.** Verify that installed music apps are discoverable even before playback; the current MediaCatalog only lists car-enabled MediaBrowserService apps, so ordinary phone-only players may still require discovery through sessions. Ensure exclusion toggles persist, hidden apps remain available for unblocking, and the UI doesn't overlap.
 3. **Firefox setup without manually importing a ZIP.** `cinema/CinemaGeckoInstaller.kt` already implements **release** download, progress, hash/size verification, install, cancel/retry, and signed split checks. However, `BuildConfig.DEBUG` deliberately blocks download and `ui/CinemaSettings.kt` requires manual matching ZIP import in debug builds. Implement an automatic, secure, **same-build** debug feature retrieval strategy or otherwise remove the manual ZIP requirement in a safe supported distribution model. Do not download an arbitrary/latest mismatched signed split. Android must validate package/version/signature; never bypass it. The optional Firefox engine remains optional, with WebView fallback. Verify release asset publication actually matches the installer URL/version scheme.
 4. **Notification privacy hardening.** Current `notify/NotificationPrivacy.kt`, listener and General Settings implement the requested modes; check that changing modes while connected immediately clears/suppresses stale history and popups, that PRIVATE exposes no sender, message, app identity, icon or actions anywhere (including accessibility, spoken readout, notifications screen), and OFF truly suppresses all mirrored notifications. Notification listener access must remain available to media sessions even when notification display is OFF. Add focused tests.
 5. **Regression and acceptance.** Test Firefox extension install/enable/disable, SponsorBlock, fullscreen and split-screen, switching back to Maps and resuming playback, parked-only video cover, settings persistence across over-install, notification modes, Bluetooth and Spotify mirroring. Build a successful APK and inspect CI. Real head-unit behavior cannot be inferred from emulator-only success.
+
+## Consolidated device test checklist (newest `debug-*` pre-release)
+
+Install `myCar-debug.apk` from the newest `debug-*` pre-release over the current debug install (settings and sessions are kept: same signer). Then, in order:
+
+1. Phone settings > Music > Phone media controls: no "Enable notification access" row (or grant it). Spotify, NPR (and any other installed player) are listed even if never played.
+2. Car: play Spotify on the phone over Bluetooth. Expect the column beside the map with Spotify's song, cover and Previous/Play-Pause/Next; the dock shows the song. Buttons work.
+3. Pause on the phone: column stays (paused). Resume: same.
+4. Close the column with its X. Pause and resume Spotify within 30 s: column stays closed. Tap the dock song: it comes back.
+5. Close it again, start NPR: the column comes back with NPR. Switch back to Spotify: Spotify shown.
+6. Block Spotify in phone settings while it plays: column switches to the next session or closes; unblock: back.
+7. Notifications (Settings > General): Full shows sender/text/reply; Private shows only "New notification" (no app name, icon, sender, reply; Read says only "New notification."); No show shows nothing. Switching Full -> Private while a popup is up clears it at once. Spotify mirroring still works in No show.
+8. Cinema settings: Download Firefox engine (no ZIP import), Install, restart myCar, choose Firefox. SponsorBlock, fullscreen, split with Maps, back to Maps and resume, parked-only cover.
+9. Send the myCar log (Settings > share log) after steps 2-6: lines `phone media:` and `home: beside the map:` show what it saw.
 
 ## Gecko-specific historical context
 
@@ -46,7 +83,7 @@ Finish the existing Cinema/Firefox/phone-media PR to **code complete**, fix regr
 - [x] Physical car: full-width Cinema, Maps/Cinema split, YouTube controls, keyboard.
 - [ ] Spotify playing over Bluetooth reliably opens appropriate player; artwork/controls work.
 - [ ] Switching music apps, paused sessions, explicit panel close and blacklist behavior pass.
-- [ ] Firefox optional component installs without a manual ZIP in the intended user workflow.
+- [ ] Firefox optional component installs without a manual ZIP in the intended user workflow (code + CI done: download from `debug-<versionCode>`; device pending).
 - [ ] Notification Full/Private/No show pass privacy and UI tests.
 - [ ] Firefox/adblock/SponsorBlock, media continuity, upgrade persistence and parked gating pass.
 - [ ] Final APK and matching optional split are linked from a successful run; physical-car acceptance completed.
