@@ -216,6 +216,10 @@ private fun PhoneMediaBlacklistSection() {
     val context = LocalContext.current
     var blocked by remember { mutableStateOf(io.github.sirionero.mycar.media.PhoneMediaMirror.blocked(context)) }
     var known by remember { mutableStateOf(emptySet<String>()) }
+    // Include installed media-browser apps even before they start a session.
+    val installed = remember(context) {
+        io.github.sirionero.mycar.media.MediaCatalog.installed(context).map { it.component.packageName }.toSet()
+    }
     androidx.compose.runtime.LaunchedEffect(context) {
         while (true) {
             known = known + io.github.sirionero.mycar.media.PhoneMediaMirror.allSessions(context).map { it.packageName }
@@ -233,10 +237,19 @@ private fun PhoneMediaBlacklistSection() {
                 trailing = { Arrow() },
             )
         }
-        Text("Hide apps from the music panel", style = MaterialTheme.typography.titleSmall)
-        val packages = (known + blocked).sorted()
+        SettingsDivider()
+        Text(
+            "Hide apps from the music panel",
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            style = MaterialTheme.typography.titleSmall,
+        )
+        val packages = (installed + known + blocked).sorted()
         if (packages.isEmpty()) {
-            Text("Play music on your phone to discover apps you can exclude.", style = MaterialTheme.typography.bodySmall)
+            Text(
+                "Play music on your phone to discover additional apps you can exclude.",
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                style = MaterialTheme.typography.bodySmall,
+            )
         }
         packages.forEach { pkg ->
             val label = remember(pkg) {
