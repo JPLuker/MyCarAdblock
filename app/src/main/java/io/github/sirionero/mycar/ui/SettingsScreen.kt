@@ -169,6 +169,7 @@ fun SettingsScreen(
                     SettingsPage.GENERAL -> {
                         LanguageSection()
                         ThemeSection()
+                        NotificationPrivacySection()
                         SettingsSection(stringResource(R.string.settings_updates_title)) { UpdateRow() }
                     }
                     SettingsPage.CAR -> CarScreenSettings()
@@ -640,4 +641,28 @@ private fun PasswordDialog(onDismiss: () -> Unit, onConfirm: (String, (String) -
         confirmButton = { TextButton(onClick = { onConfirm(password) { error = it } }) { Text(stringResource(R.string.settings_cert_import_button)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
     )
+}
+
+/** Privacy applies to all phone notifications mirrored into the car. */
+@Composable
+private fun NotificationPrivacySection() {
+    val context = LocalContext.current
+    var selected by remember { mutableStateOf(io.github.sirionero.mycar.notify.NotificationPrivacySettings.get(context)) }
+    SettingsSection("Notification privacy", footer = "Private is the default. Media controls remain available even when notifications are hidden.") {
+        listOf(
+            io.github.sirionero.mycar.notify.NotificationPrivacy.FULL to ("Full show" to "Show notification contents and available actions"),
+            io.github.sirionero.mycar.notify.NotificationPrivacy.PRIVATE to ("Private show" to "Only show New notification, without sender, text or actions"),
+            io.github.sirionero.mycar.notify.NotificationPrivacy.OFF to ("No show" to "Do not display phone notifications"),
+        ).forEach { (mode, labels) ->
+            SettingsRow(
+                labels.first,
+                Modifier.selectable(selected == mode, role = Role.RadioButton) {
+                    io.github.sirionero.mycar.notify.NotificationPrivacySettings.set(context, mode)
+                    selected = mode
+                },
+                subtitle = labels.second,
+                trailing = { RadioButton(selected = selected == mode, onClick = null) },
+            )
+        }
+    }
 }
