@@ -133,6 +133,17 @@
     <intent>
         <action android:name="android.media.browse.MediaBrowserService" />
     </intent>
+    <!-- Phone players the driver can hide from the mirrored phone player before they ever play
+         (PhoneMediaMirror.installedPlayers): Media3 session services and media-button receivers. -->
+    <intent>
+        <action android:name="androidx.media3.session.MediaSessionService" />
+    </intent>
+    <intent>
+        <action android:name="androidx.media3.session.MediaLibraryService" />
+    </intent>
+    <intent>
+        <action android:name="android.intent.action.MEDIA_BUTTON" />
+    </intent>
     <!-- Speech: without these, Android hides the recognizer and the voice from us and
          SpeechRecognizer reports none installed even when one is. -->
     <intent>

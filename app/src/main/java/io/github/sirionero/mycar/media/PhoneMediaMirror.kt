@@ -100,6 +100,24 @@ object PhoneMediaMirror {
         emptyList()
     }
 
+    /**
+     * Installed apps that can play media on the phone, whether or not they ever play in the car: browser
+     * services (car-enabled or not), Media3 session services and media-button receivers. Lets the driver
+     * hide a player before it has played. myCar itself is left out.
+     */
+    fun installedPlayers(context: Context): Set<String> {
+        val pm = context.packageManager
+        val services = listOf(
+            "android.media.browse.MediaBrowserService",
+            "androidx.media3.session.MediaSessionService",
+            "androidx.media3.session.MediaLibraryService",
+        ).flatMap { action -> runCatching { pm.queryIntentServices(android.content.Intent(action), 0) }.getOrDefault(emptyList()) }
+            .map { it.serviceInfo.packageName }
+        val receivers = runCatching { pm.queryBroadcastReceivers(android.content.Intent(android.content.Intent.ACTION_MEDIA_BUTTON), 0) }
+            .getOrDefault(emptyList()).map { it.activityInfo.packageName }
+        return (services + receivers).filterTo(HashSet()) { it != context.packageName }
+    }
+
     private val _current = MutableStateFlow<PhoneNow?>(null)
     /** The session the car mirrors, or null (see [PhoneMediaPick.choose]). */
     val current: StateFlow<PhoneNow?> = _current.asStateFlow()

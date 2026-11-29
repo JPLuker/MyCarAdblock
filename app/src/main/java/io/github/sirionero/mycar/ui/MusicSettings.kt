@@ -216,18 +216,22 @@ private fun PhoneMediaBlacklistSection() {
     val context = LocalContext.current
     var blocked by remember { mutableStateOf(io.github.sirionero.mycar.media.PhoneMediaMirror.blocked(context)) }
     var known by remember { mutableStateOf(emptySet<String>()) }
-    // Include installed media-browser apps even before they start a session.
+    var access by remember { mutableStateOf(io.github.sirionero.mycar.media.PhoneMediaMirror.hasNotificationAccess(context)) }
+    // Installed players even before they start a session: car media apps and phone-only ones alike.
     val installed = remember(context) {
-        io.github.sirionero.mycar.media.MediaCatalog.installed(context).map { it.component.packageName }.toSet()
+        io.github.sirionero.mycar.media.MediaCatalog.installed(context).map { it.component.packageName }.toSet() +
+            io.github.sirionero.mycar.media.PhoneMediaMirror.installedPlayers(context)
     }
+    // Sessions seen while this page is open, and notification access granted in Android's settings and back.
     androidx.compose.runtime.LaunchedEffect(context) {
         while (true) {
+            access = io.github.sirionero.mycar.media.PhoneMediaMirror.hasNotificationAccess(context)
             known = known + io.github.sirionero.mycar.media.PhoneMediaMirror.allSessions(context).map { it.packageName }
             kotlinx.coroutines.delay(1500)
         }
     }
     SettingsSection("Phone media controls", footer = "The car follows the phone's active media session. Blocked apps will never appear in the mirrored player.") {
-        if (!io.github.sirionero.mycar.media.PhoneMediaMirror.hasNotificationAccess(context)) {
+        if (!access) {
             SettingsRow(
                 "Enable notification access",
                 Modifier.clickable {
@@ -236,14 +240,22 @@ private fun PhoneMediaBlacklistSection() {
                 subtitle = "Required for Spotify and other phone media sessions",
                 trailing = { Arrow() },
             )
+            SettingsDivider()
         }
-        SettingsDivider()
         Text(
             "Hide apps from the music panel",
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
             style = MaterialTheme.typography.titleSmall,
         )
-        val packages = (installed + known + blocked).sorted()
+        val labels = remember(installed, known, blocked) {
+            (installed + known + blocked).associateWith { pkg ->
+                runCatching {
+                    val info = context.packageManager.getApplicationInfo(pkg, 0)
+                    context.packageManager.getApplicationLabel(info).toString()
+                }.getOrDefault(pkg)
+            }
+        }
+        val packages = labels.keys.filter { it != context.packageName }.sortedWith(compareBy<String>({ labels[it]?.lowercase() }, { it }))
         if (packages.isEmpty()) {
             Text(
                 "Play music on your phone to discover additional apps you can exclude.",
@@ -252,12 +264,7 @@ private fun PhoneMediaBlacklistSection() {
             )
         }
         packages.forEach { pkg ->
-            val label = remember(pkg) {
-                runCatching {
-                    val info = context.packageManager.getApplicationInfo(pkg, 0)
-                    context.packageManager.getApplicationLabel(info).toString()
-                }.getOrDefault(pkg)
-            }
+            val label = labels[pkg] ?: pkg
             val excluded = pkg in blocked
             SettingsRow(
                 label,
