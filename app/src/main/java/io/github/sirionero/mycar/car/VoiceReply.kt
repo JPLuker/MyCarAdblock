@@ -418,6 +418,8 @@ object VoiceReply {
             }
         }
         val lines = n.lines.filter { it.sender != null }.takeLast(n.burst.coerceIn(1, MAX_READ))
+        // A private notification (see NotificationRedaction) has no words to read: just what it is.
+        if (lines.isEmpty() && n.text.isBlank()) return "$from."
         if (lines.isEmpty()) return AssistantLanguage.says(from, n.text)
         return lines.joinToString(". ") { line ->
             val who = if (n.isGroup) AssistantLanguage.inGroup(line.sender.orEmpty(), from) else from

@@ -58,42 +58,27 @@ class MyCarNotificationListener : NotificationListenerService() {
             ChatLine(sender, body, m.timestamp)
         }
 
-        if (privacy == NotificationPrivacy.PRIVATE) {
-            CarNotifications.post(
-                CarNotification(
-                    key = sbn.key,
-                    id = CarNotifications.nextId(),
-                    packageName = sbn.packageName,
-                    appLabel = "Notification",
-                    title = "New notification",
-                    text = "",
-                    postedAt = sbn.postTime,
-                    icon = null,
-                    reply = null,
-                ),
-                quiet || !alerts(sbn, style != null),
-            )
-            return
-        }
-        CarNotifications.post(
-            CarNotification(
-                key = sbn.key,
-                id = CarNotifications.nextId(),
-                packageName = sbn.packageName,
-                appLabel = appLabel(sbn.packageName),
-                title = style?.conversationTitle?.toString()?.takeIf { it.isNotBlank() } ?: title,
-                text = lines.lastOrNull()?.text ?: text,
-                postedAt = sbn.postTime,
-                icon = icon(sbn),
-                reply = replyOf(n),
-                lines = lines,
-                isGroup = style?.isGroupConversation == true,
-                markRead = markReadOf(n),
-                missedCall = isMissedCall(sbn),
-                fromPhone = isPhone(sbn.packageName),
-            ),
-            quiet || !alerts(sbn, style != null),
+        val full = CarNotification(
+            key = sbn.key,
+            id = CarNotifications.nextId(),
+            packageName = sbn.packageName,
+            appLabel = appLabel(sbn.packageName),
+            title = style?.conversationTitle?.toString()?.takeIf { it.isNotBlank() } ?: title,
+            text = lines.lastOrNull()?.text ?: text,
+            postedAt = sbn.postTime,
+            // Not even loaded for a private one.
+            icon = if (privacy == NotificationPrivacy.FULL) icon(sbn) else null,
+            reply = replyOf(n),
+            lines = lines,
+            isGroup = style?.isGroupConversation == true,
+            markRead = markReadOf(n),
+            missedCall = isMissedCall(sbn),
+            fromPhone = isPhone(sbn.packageName),
         )
+        // Only what the mode allows reaches the car (see NotificationRedaction); the mode is read again here,
+        // so a change made while this one was being built still applies.
+        val shown = NotificationRedaction.apply(NotificationPrivacySettings.get(this), full) ?: return
+        CarNotifications.post(shown, quiet || !alerts(sbn, style != null))
     }
 
     /**
