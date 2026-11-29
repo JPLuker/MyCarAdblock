@@ -30,6 +30,8 @@ class MyCarNotificationListener : NotificationListenerService() {
     override fun onNotificationRemoved(sbn: StatusBarNotification) = CarNotifications.gone(sbn.key)
 
     private fun ingest(sbn: StatusBarNotification, quiet: Boolean) {
+        val privacy = NotificationPrivacySettings.get(this)
+        if (privacy == NotificationPrivacy.OFF) return
         // myCar's own notifications are skipped, except a debug build's test message.
         if (sbn.packageName == packageName &&
             !(io.github.sirionero.mycar.BuildConfig.DEBUG && sbn.notification.channelId == TestMessage.CHANNEL)
@@ -56,6 +58,23 @@ class MyCarNotificationListener : NotificationListenerService() {
             ChatLine(sender, body, m.timestamp)
         }
 
+        if (privacy == NotificationPrivacy.PRIVATE) {
+            CarNotifications.post(
+                CarNotification(
+                    key = sbn.key,
+                    id = CarNotifications.nextId(),
+                    packageName = sbn.packageName,
+                    appLabel = "Notification",
+                    title = "New notification",
+                    text = "",
+                    postedAt = sbn.postTime,
+                    icon = null,
+                    reply = null,
+                ),
+                quiet || !alerts(sbn, style != null),
+            )
+            return
+        }
         CarNotifications.post(
             CarNotification(
                 key = sbn.key,
