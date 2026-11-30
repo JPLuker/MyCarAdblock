@@ -1878,12 +1878,14 @@ Tutti i token in un solo posto, `car/design/`:
     (`acquire`/`release`), controllo ogni 5 s per l'accesso alle notifiche dato o tolto. Scelta: PLAYING >
     BUFFERING/CONNECTING > in pausa con un titolo; mai quelle di myCar né le app nascoste (sul telefono,
     Musica > "Phone media controls"). Il lettore dell'auto tiene la colonna mentre suona o se è la stessa app.
-    Dopo la X la colonna torna solo per un ascolto nuovo (`PhonePanelReopen`: altra app, o la stessa dopo 30 s
+    Niente X sul pannello (richiesta dell'utente): la chiude e la riporta il brano nel dock. Chiusa, la colonna torna solo per un ascolto nuovo (`PhonePanelReopen`: altra app, o la stessa dopo 30 s
     ferma); il brano nel dock (`DockPhoneMedia`) la riporta. Log: `phone media:` e `home: beside the map:`.
     Play/pausa si vede subito (`PlayPress`, 3 s, poi vale lo stato della sessione); ogni tocco scrive dopo quanti
     ms l'app lo mostra ("showed pause after N ms"). L'accesso alle notifiche (che serve anche a questo) nella
     prima configurazione sta col viaggio, non in More: "Music and messages from phone apps", col tasto grande
-    dopo i permessi, saltato con Done (`Id.MESSAGES` in `skipped`).
+    dopo i permessi, saltato con Done (`Id.MESSAGES` in `skipped`) I passi per il blocco «Impostazione con limitazioni» di Android
+    (`notification_access_steps`: toccare una volta l'interruttore grigio, poi app info ⋮ → Allow restricted settings,
+    poi riattivare; un aggiornamento da fuori uno store può rispegnerlo) stanno nella scheda e in Musica, con "Open settings".
   - **Privacy delle notifiche** (`notify/NotificationPrivacy.kt`, Impostazioni > Generali): Full, Private
     (predefinito), No show. `NotificationRedaction` + `NotificationRedactionTest`: Private toglie app (pacchetto
     vuoto), mittente, testo, righe, icona, azioni e chiamata persa; stringere la scelta svuota storia, popup,

@@ -17,5 +17,6 @@
     <string name="notification_privacy_off">No show</string>
     <string name="notification_privacy_off_detail">Don\'t show phone notifications in the car</string>
     <string name="notification_private_label">Notification</string>
+    <string name="notification_access_steps">If the switch is greyed out (\"Restricted setting\"):\n1. Tap Open notification access, tap the greyed-out switch once, then OK.\n2. Tap Open settings. On myCar\'s app info, tap ⋮ (top right), then Allow restricted settings, and confirm.\n3. Tap Open notification access again and turn myCar on.\nAfter an update installed from outside an app store, Android may turn this off again: repeat these steps.</string>
     <string name="notification_private_title">New notification</string>
 </resources>

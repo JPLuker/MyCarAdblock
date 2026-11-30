@@ -24,7 +24,7 @@ Status legend: **committed** / **CI-verified** (build, unit tests, translations,
 
 | Item | Committed | CI | Device |
 |---|---|---|---|
-| Phone media: one listener-driven state (`PhoneMediaMirror`), pure rules `PhoneMediaPick` + `PhonePanelReopen` with tests, panel X, dock song for phone media, logs | yes | yes | **no** |
+| Phone media: one listener-driven state (`PhoneMediaMirror`), pure rules `PhoneMediaPick` + `PhonePanelReopen` with tests, no X on the panel (user asked), dock song toggles the column, logs | yes | yes | **no** |
 | Blacklist: phone-only players listed before they play (browser services, Media3 session services, media-button receivers), sorted by label; access row refreshes | yes | yes | **no** |
 | Notification privacy: `NotificationRedaction` (+ tests), Private blanks package/icon/actions/lines/missed call, tightening clears history/popup/dot and stops a read-aloud, private read-aloud says only "New notification." | yes | yes | **no** |
 | Firefox engine without manual ZIP: debug builds download from their own `debug-<versionCode>` pre-release; release builds unchanged (`v<versionName>`, asset `myCar-gecko-arm64-v8a.zip`, matches release.yml) | yes | yes (publish job ran, asset digest present, URL matches `trustedUrl`) | **no** |
@@ -33,7 +33,7 @@ Status legend: **committed** / **CI-verified** (build, unit tests, translations,
 - `PhoneMediaMirror.acquire/release` (held by `CarHome` while the car screen is up). Android's `OnActiveSessionsChangedListener` + a `MediaController.Callback` per session drive `PhoneMediaMirror.current: StateFlow<PhoneNow?>`; a 5 s check retries registration (access granted or revoked mid-drive). No more 1 s polls.
 - Pick: PLAYING > BUFFERING/CONNECTING > paused with a title; STOPPED/NONE/ERROR never; myCar's own sessions (Xonos inside, web players) excluded; blocked apps excluded.
 - `mirrorWins`: car player keeps the column while it plays or is the same app; another phone app playing takes over from a paused car player.
-- Reopen after the driver's X only for a new listening session: another app, or the same app after 30 s not playing. Pause/resume, track change and short gaps keep the close. The dock shows the phone song so the driver can bring the column back.
+- No X on the phone panel: the dock song closes and reopens the column. Reopen after a close only for a new listening session: another app, or the same app after 30 s not playing. Pause/resume, track change and short gaps keep the close. The dock shows the phone song so the driver can bring the column back.
 - Logs to look for in a device log: `phone media: access=… sessions=N (pkg:state, …) blocked=N selected=pkg:state`, `phone media: … started a new session, music column back`, `home: beside the map: …` (says what the column shows or exactly why nothing: forceMapOnly, panel, musicShown, phone and car state).
 
 ### Known gaps / follow-ups
@@ -66,7 +66,7 @@ Install `myCar-debug.apk` from the newest `debug-*` pre-release over the current
 1. Phone settings > Music > Phone media controls: no "Enable notification access" row (or grant it). Spotify, NPR (and any other installed player) are listed even if never played.
 2. Car: play Spotify on the phone over Bluetooth. Expect the column beside the map with Spotify's song, cover and Previous/Play-Pause/Next; the dock shows the song. Buttons work.
 3. Pause on the phone: column stays (paused). Resume: same.
-4. Close the column with its X. Pause and resume Spotify within 30 s: column stays closed. Tap the dock song: it comes back.
+4. Close the column by tapping the song in the dock. Pause and resume Spotify within 30 s: column stays closed. Tap the dock song: it comes back.
 5. Close it again, start NPR: the column comes back with NPR. Switch back to Spotify: Spotify shown.
 6. Block Spotify in phone settings while it plays: column switches to the next session or closes; unblock: back.
 7. Notifications (Settings > General): Full shows sender/text/reply; Private shows only "New notification" (no app name, icon, sender, reply; Read says only "New notification."); No show shows nothing. Switching Full -> Private while a popup is up clears it at once. Spotify mirroring still works in No show.

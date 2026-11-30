@@ -62,7 +62,7 @@
     <string name="setup_more_show_less">Mostrar menos</string>
     <string name="setup_more_later">Tudo aqui também pode ser feito depois.</string>
     <string name="setup_messages_title">Música e mensagens dos apps do celular</string>
-    <string name="setup_messages_body">O carro mostra o que o Spotify ou outro app do celular está tocando, com os botões dele, e suas mensagens. Ative o myCar na página que vai abrir. Se o Android disser que é uma configuração restrita: toque em Abrir configurações, depois em ⋮, depois em Permitir configurações restritas, e tente de novo.</string>
+    <string name="setup_messages_body">O carro mostra o que o Spotify ou outro app do celular está tocando, com os botões dele, e suas mensagens. Ative o myCar na página que vai abrir.</string>
     <string name="setup_messages_open">Abrir acesso a notificações</string>
     <string name="setup_calendar_title">Agenda</string>
     <string name="setup_calendar_body">A tela do carro mostra seu próximo evento. O myCar só lê sua agenda.</string>

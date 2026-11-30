@@ -210,6 +210,16 @@ private fun Arrow() = Icon(
     tint = MaterialTheme.colorScheme.onSurfaceVariant,
 )
 
+/** myCar's app info, where Android's ⋮ menu has "Allow restricted settings". */
+private fun openAppInfo(context: android.content.Context) {
+    runCatching {
+        context.startActivity(
+            android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", context.packageName, null))
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+    }
+}
+
 /** Phone playback follows Android media sessions. Blacklisting affects the mirrored panel only. */
 @Composable
 private fun PhoneMediaBlacklistSection() {
@@ -235,9 +245,22 @@ private fun PhoneMediaBlacklistSection() {
             SettingsRow(
                 stringResource(R.string.phone_media_access),
                 Modifier.clickable {
-                    context.startActivity(android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                    // Straight to myCar's switch; phones without that screen get the app's own settings.
+                    if (!io.github.sirionero.mycar.notify.NotificationAccess.open(context)) openAppInfo(context)
                 },
                 subtitle = stringResource(R.string.phone_media_access_detail),
+                trailing = { Arrow() },
+            )
+            // Apps not from a store hit Android's "Restricted setting" block: the way through, step by step.
+            Text(
+                stringResource(R.string.notification_access_steps),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            SettingsRow(
+                stringResource(R.string.common_open_settings),
+                Modifier.clickable { openAppInfo(context) },
                 trailing = { Arrow() },
             )
             SettingsDivider()

@@ -61,7 +61,7 @@
     <string name="setup_more_show_less">收起</string>
     <string name="setup_more_later">这些都可以以后再设置。</string>
     <string name="setup_messages_title">来自手机应用的音乐和消息</string>
-    <string name="setup_messages_body">汽车会显示 Spotify 或手机上其他应用正在播放的内容及其按钮，并显示你的消息。在打开的页面中开启 myCar。如果 Android 提示这是受限制的设置：点按“打开设置”，然后点按 ⋮，再点按“允许受限制的设置”，再试一次。</string>
+    <string name="setup_messages_body">汽车会显示 Spotify 或手机上其他应用正在播放的内容及其按钮，并显示你的消息。在打开的页面中开启 myCar。</string>
     <string name="setup_messages_open">打开通知使用权</string>
     <string name="setup_calendar_title">日历</string>
     <string name="setup_calendar_body">车机屏幕会显示你的下一个日程。myCar 只读取你的日历。</string>

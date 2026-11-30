@@ -62,7 +62,7 @@
     <string name="setup_more_show_less">Εμφάνιση λιγότερων</string>
     <string name="setup_more_later">Όλα αυτά λειτουργούν και αργότερα.</string>
     <string name="setup_messages_title">Μουσική και μηνύματα από τις εφαρμογές του τηλεφώνου</string>
-    <string name="setup_messages_body">Το αυτοκίνητο δείχνει τι παίζει το Spotify ή άλλη εφαρμογή στο τηλέφωνο, με τα κουμπιά της, και τα μηνύματά σας. Ενεργοποιήστε το myCar στη σελίδα που ανοίγει. Αν το Android πει ότι είναι περιορισμένη ρύθμιση: πατήστε «Άνοιγμα ρυθμίσεων», μετά ⋮, μετά «Να επιτρέπονται οι περιορισμένες ρυθμίσεις» και δοκιμάστε ξανά.</string>
+    <string name="setup_messages_body">Το αυτοκίνητο δείχνει τι παίζει το Spotify ή άλλη εφαρμογή στο τηλέφωνο, με τα κουμπιά της, και τα μηνύματά σας. Ενεργοποιήστε το myCar στη σελίδα που ανοίγει.</string>
     <string name="setup_messages_open">Άνοιγμα πρόσβασης σε ειδοποιήσεις</string>
     <string name="setup_calendar_title">Ημερολόγιο</string>
     <string name="setup_calendar_body">Η οθόνη του αυτοκινήτου δείχνει το επόμενο συμβάν σας. Το myCar μόνο διαβάζει το ημερολόγιό σας.</string>

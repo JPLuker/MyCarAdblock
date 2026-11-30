@@ -243,7 +243,7 @@ fun CarHome(forceMapOnly: Boolean = false, mapSurfaceVisible: Boolean = true) {
                     sideApp?.builtIn == BuiltInApps.Plancia -> AppPlaceholder("Plancia", null, side, builtInId = BuiltInApps.Plancia.id, raised = false)
                     panel == SidePanel.LYRICS -> SideLyrics(shownNow, side)
                     sideMedia != null -> SideMediaPane(sideMedia, shownNow, side)
-                    else -> if (phoneSession) io.github.sirionero.mycar.media.PhoneMediaMirrorPanel(side, onClose = navigator::closeSidePanel) else GlassDockedPlayer(shownNow, side, startingApp = mediaApp?.label?.takeIf { reserved && !shownNow.isActive })
+                    else -> if (phoneSession) io.github.sirionero.mycar.media.PhoneMediaMirrorPanel(side) else GlassDockedPlayer(shownNow, side, startingApp = mediaApp?.label?.takeIf { reserved && !shownNow.isActive })
                 }
             }
         }

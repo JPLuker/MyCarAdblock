@@ -62,7 +62,7 @@
     <string name="setup_more_show_less">Weniger anzeigen</string>
     <string name="setup_more_later">Alles hier geht auch später.</string>
     <string name="setup_messages_title">Musik und Nachrichten aus Apps des Handys</string>
-    <string name="setup_messages_body">Das Auto zeigt, was Spotify oder eine andere App auf dem Handy spielt, mit ihren Tasten, und deine Nachrichten. Schalte myCar auf der Seite ein, die sich gleich öffnet. Wenn Android sagt, dass es eine eingeschränkte Einstellung ist: Tippe auf „Einstellungen öffnen“, dann auf ⋮, dann auf „Eingeschränkte Einstellungen zulassen“, und versuche es erneut.</string>
+    <string name="setup_messages_body">Das Auto zeigt, was Spotify oder eine andere App auf dem Handy spielt, mit ihren Tasten, und deine Nachrichten. Schalte myCar auf der Seite ein, die sich gleich öffnet.</string>
     <string name="setup_messages_open">Zugriff auf Benachrichtigungen öffnen</string>
     <string name="setup_calendar_title">Kalender</string>
     <string name="setup_calendar_body">Der Bildschirm im Auto zeigt deinen nächsten Termin. myCar liest deinen Kalender nur.</string>

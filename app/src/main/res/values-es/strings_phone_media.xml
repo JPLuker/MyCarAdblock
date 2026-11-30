@@ -17,5 +17,6 @@
     <string name="notification_privacy_off">No mostrar</string>
     <string name="notification_privacy_off_detail">No mostrar las notificaciones del teléfono en el coche</string>
     <string name="notification_private_label">Notificación</string>
+    <string name="notification_access_steps">Si el interruptor está gris («Ajuste restringido»):\n1. Toca Abrir acceso a notificaciones, toca una vez el interruptor gris y luego Aceptar.\n2. Toca Abrir ajustes. En la información de la app de myCar, toca ⋮ (arriba a la derecha), luego Permitir ajustes restringidos, y confirma.\n3. Toca de nuevo Abrir acceso a notificaciones y activa myCar.\nTras una actualización instalada fuera de una tienda de apps, Android puede volver a desactivarlo: repite estos pasos.</string>
     <string name="notification_private_title">Notificación nueva</string>
 </resources>

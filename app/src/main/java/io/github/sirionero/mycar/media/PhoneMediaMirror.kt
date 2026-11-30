@@ -23,16 +23,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import io.github.sirionero.mycar.car.MediaIcons
-import io.github.sirionero.mycar.car.theme.GsColors
-import io.github.sirionero.mycar.car.theme.GsIconBox
 import io.github.sirionero.mycar.car.theme.GsIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.ui.graphics.Color
 import io.github.sirionero.mycar.car.theme.GsTone
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -337,11 +332,11 @@ object PhoneMediaMirror {
 
 /**
  * The phone's own player beside the map: whatever [PhoneMediaMirror] picked, with its app, song, cover and
- * the buttons its session offers. Its X closes the column for this listening session ([onClose]); the dock's
- * song brings it back, and so does a new session (see PhonePanelReopen).
+ * the buttons its session offers. No X (the driver asked): the dock's song closes and brings back the column,
+ * and a new listening session reopens it (see PhonePanelReopen).
  */
 @Composable
-fun PhoneMediaMirrorPanel(modifier: Modifier = Modifier, onClose: (() -> Unit)? = null) {
+fun PhoneMediaMirrorPanel(modifier: Modifier = Modifier) {
     val now by PhoneMediaMirror.current.collectAsStateWithLifecycle()
     val current = now
     Box(modifier.fillMaxSize()) {
@@ -381,15 +376,6 @@ fun PhoneMediaMirrorPanel(modifier: Modifier = Modifier, onClose: (() -> Unit)? 
                     MediaIcons.Next, stringResource(R.string.car_player_next), PhoneMediaMirror::next,
                     enabled = current.can(PlaybackState.ACTION_SKIP_TO_NEXT), size = 56.dp, shape = CircleShape,
                 )
-            }
-        }
-        if (onClose != null && current != null) {
-            // Small and quiet: the column's least used button. The touch area stays 52 dp.
-            GsIconBox(
-                onClose, Modifier.align(Alignment.TopEnd).padding(4.dp).size(52.dp),
-                colors = GsColors(Color.Transparent, MaterialTheme.colorScheme.onSurfaceVariant), shape = CircleShape,
-            ) {
-                Icon(Icons.Filled.Close, stringResource(R.string.car_player_close), Modifier.size(20.dp))
             }
         }
     }

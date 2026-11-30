@@ -17,5 +17,6 @@
     <string name="notification_privacy_off">Não mostrar</string>
     <string name="notification_privacy_off_detail">Não mostrar as notificações do celular no carro</string>
     <string name="notification_private_label">Notificação</string>
+    <string name="notification_access_steps">Se a chave estiver cinza (\"Configuração restrita\"):\n1. Toque em Abrir acesso a notificações, toque uma vez na chave cinza e depois em OK.\n2. Toque em Abrir configurações. Nas informações do app myCar, toque em ⋮ (canto superior direito), depois em Permitir configurações restritas, e confirme.\n3. Toque de novo em Abrir acesso a notificações e ative o myCar.\nDepois de uma atualização instalada de fora de uma loja de apps, o Android pode desativar isso de novo: repita estes passos.</string>
     <string name="notification_private_title">Nova notificação</string>
 </resources>

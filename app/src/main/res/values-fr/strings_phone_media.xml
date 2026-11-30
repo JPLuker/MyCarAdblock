@@ -17,5 +17,6 @@
     <string name="notification_privacy_off">Ne pas afficher</string>
     <string name="notification_privacy_off_detail">Ne pas afficher les notifications du téléphone dans la voiture</string>
     <string name="notification_private_label">Notification</string>
+    <string name="notification_access_steps">Si l’interrupteur est grisé (« Paramètre restreint ») :\n1. Appuyez sur Ouvrir l’accès aux notifications, appuyez une fois sur l’interrupteur grisé, puis sur OK.\n2. Appuyez sur Ouvrir les paramètres. Dans les infos sur l’appli de myCar, appuyez sur ⋮ (en haut à droite), puis sur Autoriser les paramètres restreints, et confirmez.\n3. Appuyez de nouveau sur Ouvrir l’accès aux notifications et activez myCar.\nAprès une mise à jour installée hors d’une boutique d’applis, Android peut le désactiver de nouveau : refaites ces étapes.</string>
     <string name="notification_private_title">Nouvelle notification</string>
 </resources>

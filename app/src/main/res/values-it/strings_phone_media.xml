@@ -17,5 +17,6 @@
     <string name="notification_privacy_off">Non mostrare</string>
     <string name="notification_privacy_off_detail">Non mostrare le notifiche del telefono in auto</string>
     <string name="notification_private_label">Notifica</string>
+    <string name="notification_access_steps">Se l\'interruttore è grigio («Impostazione con limitazioni»):\n1. Tocca «Apri l\'accesso alle notifiche», tocca una volta l\'interruttore grigio, poi OK.\n2. Tocca «Apri le impostazioni». Nelle informazioni app di myCar tocca ⋮ (in alto a destra), poi «Consenti impostazioni con limitazioni», e conferma.\n3. Tocca di nuovo «Apri l\'accesso alle notifiche» e attiva myCar.\nDopo un aggiornamento installato da fuori uno store, Android può spegnerlo di nuovo: rifai questi passi.</string>
     <string name="notification_private_title">Nuova notifica</string>
 </resources>

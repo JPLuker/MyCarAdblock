@@ -17,5 +17,6 @@
     <string name="notification_privacy_off">不显示</string>
     <string name="notification_privacy_off_detail">不在车上显示手机通知</string>
     <string name="notification_private_label">通知</string>
+    <string name="notification_access_steps">如果开关是灰色的（“受限制的设置”）：\n1. 点按“打开通知使用权”，点按一次灰色开关，然后点按“确定”。\n2. 点按“打开设置”。在 myCar 的应用信息中点按 ⋮（右上角），然后点按“允许受限制的设置”并确认。\n3. 再次点按“打开通知使用权”并开启 myCar。\n从应用商店以外安装更新后，Android 可能会再次关闭它：请重复这些步骤。</string>
     <string name="notification_private_title">新通知</string>
 </resources>

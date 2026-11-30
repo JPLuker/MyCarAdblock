@@ -367,6 +367,12 @@ fun SetupScreen(entry: SetupEntry, onDone: () -> Unit, onRequestCallScreening: (
                 body = stringResource(R.string.setup_messages_body),
             ) {
                 if (apps != Status.DONE) {
+                    // Apps not from a store hit Android's "Restricted setting" block: the way through, step by step.
+                    Text(
+                        stringResource(R.string.notification_access_steps),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                     Button(onClick = ::openNotificationAccess) { Text(stringResource(R.string.setup_messages_open)) }
                     // Android 13+ blocks this for apps not from a store until "Allow restricted settings".
                     TextButton(onClick = ::openAppSettings) { Text(stringResource(R.string.common_open_settings)) }

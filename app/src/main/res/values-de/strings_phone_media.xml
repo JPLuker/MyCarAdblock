@@ -17,5 +17,6 @@
     <string name="notification_privacy_off">Nicht zeigen</string>
     <string name="notification_privacy_off_detail">Keine Handy-Benachrichtigungen im Auto zeigen</string>
     <string name="notification_private_label">Benachrichtigung</string>
+    <string name="notification_access_steps">Wenn der Schalter grau ist („Eingeschränkte Einstellung“):\n1. Tippe auf „Zugriff auf Benachrichtigungen öffnen“, tippe einmal auf den grauen Schalter, dann auf OK.\n2. Tippe auf „Einstellungen öffnen“. Tippe in der App-Info von myCar auf ⋮ (oben rechts), dann auf „Eingeschränkte Einstellungen zulassen“, und bestätige.\n3. Tippe wieder auf „Zugriff auf Benachrichtigungen öffnen“ und schalte myCar ein.\nNach einem Update, das nicht aus einem App-Store kommt, kann Android das wieder ausschalten: wiederhole dann diese Schritte.</string>
     <string name="notification_private_title">Neue Benachrichtigung</string>
 </resources>
