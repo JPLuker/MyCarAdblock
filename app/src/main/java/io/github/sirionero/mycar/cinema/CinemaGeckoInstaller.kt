@@ -82,7 +82,8 @@ object CinemaGeckoInstaller {
         // new dynamic feature on the old process ClassLoader. Only a new process may do that.
         if (flow.value is Status.RestartRequired) return
         if (CinemaGeckoBridge.installed(context)) {
-            flow.value = Status.Installed
+            // Installed after this process started (Android didn't stop myCar): a restart loads it.
+            flow.value = if (CinemaGeckoBridge.installedSinceStart(context)) Status.RestartRequired else Status.Installed
             return
         }
         if (flow.value is Status.Installed) flow.value = Status.Idle
@@ -97,7 +98,7 @@ object CinemaGeckoInstaller {
     }
 
     fun ready(context: Context): Boolean =
-        CinemaGeckoBridge.installed(context) &&
+        CinemaGeckoBridge.installed(context) && !CinemaGeckoBridge.installedSinceStart(context) &&
             flow.value !is Status.RestartRequired &&
             flow.value !is Status.Installing
 
@@ -293,8 +294,10 @@ object CinemaGeckoInstaller {
             PackageInstaller.STATUS_SUCCESS -> {
                 archive(context).delete()
                 receipt(context).delete()
+                // The result can reach a new process (Android stopped myCar to install): there the engine is
+                // already loaded. Otherwise this process needs a restart, which Cinema settings do by themselves.
                 flow.value = if (CinemaGeckoBridge.installed(context)) {
-                    Status.RestartRequired
+                    if (CinemaGeckoBridge.installedSinceStart(context)) Status.RestartRequired else Status.Installed
                 } else {
                     Status.Failed(Words.get(R.string.cinema_engine_missing_after))
                 }

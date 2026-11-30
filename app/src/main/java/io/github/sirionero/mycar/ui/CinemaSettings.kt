@@ -34,6 +34,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -261,12 +262,35 @@ internal fun CinemaSection() {
                     // The Firefox radio row already shows the installation state.
                     // Do not repeat the same message immediately underneath.
                     CinemaGeckoInstaller.Status.Installing -> Unit
-                    CinemaGeckoInstaller.Status.RestartRequired ->
+                    // Android loads an app's code only when it starts: myCar restarts itself and comes back
+                    // here, unless a car is connected (that would end the drive), when it's a button for later.
+                    CinemaGeckoInstaller.Status.RestartRequired -> {
+                        val session by io.github.sirionero.mycar.SessionStatus.state.collectAsState()
+                        val mayRestart = remember(session) { io.github.sirionero.mycar.AppRestart.mayRestart() }
+                        val activity = context as? android.app.Activity
+                        val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+                        if (mayRestart && activity != null) {
+                            // Only with this screen in view: from the background Android wouldn't let the new
+                            // process open, and myCar would just close. A moment first, to read what happens.
+                            LaunchedEffect(Unit) {
+                                lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+                                    kotlinx.coroutines.delay(1_500)
+                                    io.github.sirionero.mycar.AppRestart.restart(activity, io.github.sirionero.mycar.AppRestart.REOPEN_CINEMA_SETTINGS)
+                                }
+                            }
+                        }
                         Text(
-                            stringResource(R.string.settings_cinema_engine_restart_required),
+                            stringResource(
+                                if (mayRestart) R.string.settings_cinema_engine_restart_required
+                                else R.string.cinema_engine_restart_during_drive,
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        if (mayRestart && activity != null) {
+                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        }
+                    }
                     is CinemaGeckoInstaller.Status.Failed -> {
                         Text(
                             if (status.signingMismatch) {

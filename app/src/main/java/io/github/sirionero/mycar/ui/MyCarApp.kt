@@ -66,13 +66,18 @@ fun MyCarApp(onDisconnect: () -> Unit, onRequestCallScreening: () -> Unit) {
         else (context as? android.app.Activity)?.intent?.getStringExtra("screen")
             ?.let { name -> Screen.entries.firstOrNull { it.name.equals(name, ignoreCase = true) } }
     }
-    var screen by rememberSaveable { mutableStateOf(asked ?: if (introDue) Screen.INTRO else afterIntro) }
+    // Back after myCar restarted itself to load Cinema's Firefox engine (AppRestart): its settings again.
+    val reopenCinema = remember {
+        (context as? android.app.Activity)?.intent?.getStringExtra(io.github.sirionero.mycar.AppRestart.EXTRA_REOPEN) ==
+            io.github.sirionero.mycar.AppRestart.REOPEN_CINEMA_SETTINGS
+    }
+    var screen by rememberSaveable { mutableStateOf(asked ?: if (reopenCinema) Screen.SETTINGS else if (introDue) Screen.INTRO else afterIntro) }
     // After an update too small for an intro: the flag run up, once, before anything else.
     var updateFlag by rememberSaveable { mutableStateOf(UpdateFlag.due(context, introDue)) }
     // A replay from About goes back to Settings; the launch one carries on into setup.
     var introReturn by rememberSaveable { mutableStateOf(afterIntro) }
     // Home's cards open Settings at their section rather than at the top.
-    var settingsAt by rememberSaveable { mutableStateOf(SettingsAt.TOP) }
+    var settingsAt by rememberSaveable { mutableStateOf(if (reopenCinema) SettingsAt.CINEMA else SettingsAt.TOP) }
     // What's new and Connection help open from Home and from Settings; back returns to whichever.
     var backTo by rememberSaveable { mutableStateOf(Screen.SETTINGS) }
     // The setup list: from the first run, or back to it later; it returns where it came from.

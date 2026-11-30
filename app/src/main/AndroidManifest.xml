@@ -261,6 +261,19 @@
             android:theme="@android:style/Theme.NoDisplay" />
 
         <!--
+          Restarts myCar after code was installed for it (Cinema's Firefox engine): in a process of its
+          own it ends the old one and opens myCar again (AppRestart). Shows nothing.
+        -->
+        <activity
+            android:name=".RestartActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:process=":restart"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
+
+        <!--
           Answers the car's USB connection on MyCarActivity's behalf. Kept apart from the
           activity so Settings can switch off just this (AppSettings.setMyCarEnabled) and leave
           the head unit to Android Auto, without disabling the screen the switch is on.

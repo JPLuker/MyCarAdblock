@@ -15,6 +15,7 @@
     <string name="cinema_engine_not_published">Δεν υπάρχει ακόμα μηχανή Firefox για το myCar %1$s.</string>
     <string name="cinema_engine_cache_stale">Η μηχανή που κατεβάσατε δεν ταιριάζει πια με αυτή την εφαρμογή. Κάντε ξανά λήψη.</string>
     <string name="cinema_engine_integrity">Η μηχανή απέτυχε στον έλεγχο ακεραιότητας. Κάντε ξανά λήψη.</string>
+    <string name="cinema_engine_restart_during_drive">Το Firefox εγκαταστάθηκε. Ενεργοποιείται όταν επανεκκινείται το myCar, κάτι που δεν γίνεται κατά τη διαδρομή: ανοίξτε ξανά αυτές τις ρυθμίσεις μετά τη διαδρομή.</string>
     <string name="cinema_engine_unavailable_title">Η μηχανή Firefox δεν είναι διαθέσιμη</string>
     <string name="cinema_engine_not_installed">Η προαιρετική μηχανή Firefox δεν είναι εγκατεστημένη ή δεν μπόρεσε να ξεκινήσει.</string>
     <string name="cinema_engine_use_webview">Πατήστε για να χρησιμοποιήσετε το ενσωματωμένο Android WebView.</string>

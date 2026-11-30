@@ -91,7 +91,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 /** Where Settings opens: at its list, or at the group a card on Home (or a screen opened from it) is about. */
-enum class SettingsAt { TOP, USAGE_NOTES, CERTIFICATE, HELP, ABOUT }
+enum class SettingsAt { TOP, USAGE_NOTES, CERTIFICATE, HELP, ABOUT, CINEMA }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -223,6 +223,7 @@ private fun startPage(at: SettingsAt): SettingsPage? = when (at) {
     SettingsAt.USAGE_NOTES, SettingsAt.ABOUT -> SettingsPage.ABOUT
     SettingsAt.CERTIFICATE -> SettingsPage.CONNECTION
     SettingsAt.HELP -> SettingsPage.HELP
+    SettingsAt.CINEMA -> SettingsPage.CINEMA
 }
 
 @Composable

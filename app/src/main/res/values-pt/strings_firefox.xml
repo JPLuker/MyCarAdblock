@@ -15,6 +15,7 @@
     <string name="cinema_engine_not_published">Ainda não há um motor Firefox para o myCar %1$s.</string>
     <string name="cinema_engine_cache_stale">O motor baixado não corresponde mais a este app. Baixe de novo.</string>
     <string name="cinema_engine_integrity">O motor não passou na verificação de integridade. Baixe de novo.</string>
+    <string name="cinema_engine_restart_during_drive">O Firefox está instalado. Ele é ativado quando o myCar reinicia, o que não acontece durante uma viagem: abra estas configurações de novo depois da viagem.</string>
     <string name="cinema_engine_unavailable_title">Motor Firefox indisponível</string>
     <string name="cinema_engine_not_installed">O motor opcional Firefox não está instalado ou não conseguiu iniciar.</string>
     <string name="cinema_engine_use_webview">Toque para usar o Android WebView integrado.</string>

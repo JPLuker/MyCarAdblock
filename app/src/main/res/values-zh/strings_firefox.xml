@@ -15,6 +15,7 @@
     <string name="cinema_engine_not_published">myCar %1$s 暂时还没有对应的 Firefox 引擎。</string>
     <string name="cinema_engine_cache_stale">已下载的引擎与此应用不再匹配。请重新下载。</string>
     <string name="cinema_engine_integrity">引擎未通过完整性检查。请重新下载。</string>
+    <string name="cinema_engine_restart_during_drive">Firefox 已安装。它会在 myCar 重启时启用，而行程中不会重启：请在行程结束后重新打开这些设置。</string>
     <string name="cinema_engine_unavailable_title">Firefox 引擎不可用</string>
     <string name="cinema_engine_not_installed">可选的 Firefox 引擎未安装或无法启动。</string>
     <string name="cinema_engine_use_webview">点按以使用内置的 Android WebView。</string>

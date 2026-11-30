@@ -15,6 +15,7 @@
     <string name="cinema_engine_not_published">No Firefox engine matches myCar %1$s yet.</string>
     <string name="cinema_engine_cache_stale">The downloaded engine no longer matches this app. Download it again.</string>
     <string name="cinema_engine_integrity">The engine failed its integrity check. Download it again.</string>
+    <string name="cinema_engine_restart_during_drive">Firefox is installed. It turns on when myCar restarts, which it doesn\'t do during a drive: open these settings again after the drive.</string>
     <string name="cinema_engine_unavailable_title">Firefox engine unavailable</string>
     <string name="cinema_engine_not_installed">The optional Firefox engine isn\'t installed or couldn\'t start.</string>
     <string name="cinema_engine_use_webview">Tap to use the built-in Android WebView.</string>

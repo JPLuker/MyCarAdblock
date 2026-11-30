@@ -70,7 +70,7 @@ Install `myCar-debug.apk` from the newest `debug-*` pre-release over the current
 5. Close it again, start NPR: the column comes back with NPR. Switch back to Spotify: Spotify shown.
 6. Block Spotify in phone settings while it plays: column switches to the next session or closes; unblock: back.
 7. Notifications (Settings > General): Full shows sender/text/reply; Private shows only "New notification" (no app name, icon, sender, reply; Read says only "New notification."); No show shows nothing. Switching Full -> Private while a popup is up clears it at once. Spotify mirroring still works in No show.
-8. Cinema settings: Download Firefox engine (no ZIP import), Install, restart myCar, choose Firefox. SponsorBlock, fullscreen, split with Maps, back to Maps and resume, parked-only cover.
+8. Cinema settings: Download Firefox engine (no ZIP import), Install; myCar restarts itself and reopens Cinema settings (no force-stop), choose Firefox. SponsorBlock, fullscreen, split with Maps, back to Maps and resume, parked-only cover.
 9. Send the myCar log (Settings > share log) after steps 2-6: lines `phone media:` and `home: beside the map:` show what it saw.
 
 ## Gecko-specific historical context

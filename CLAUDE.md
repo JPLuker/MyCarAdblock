@@ -1867,6 +1867,11 @@ Tutti i token in un solo posto, `car/design/`:
     APK + ZIP + SHA256SUMS, tenuti gli ultimi 3; versionCode = 50 + numero della corsa). Indirizzo solo di
     quel tag (`trustedUrl`), digest SHA-256 di GitHub, ZIP riletto prima dell'installazione. L'updater salta i
     tag `debug-*`. Importare lo ZIP a mano resta solo come ripiego della build di prova.
+    Installato lo split, il processo che gira non ne ha il codice (Android lo carica all'avvio del processo;
+    `CinemaGeckoBridge.installedSinceStart`: installato dopo l'avvio del processo): le impostazioni di Cinema
+    riavviano myCar da sole (`AppRestart`, `RestartActivity` nel processo `:restart`, che chiude quello vecchio e
+    riapre Impostazioni > Cinema), solo con la schermata in vista e mai durante un viaggio (lo dicono, e si
+    riavvia riaprendole dopo). Prima bisognava forzare l'arresto a mano.
   - **Lettore del telefono accanto alla mappa** (`media/PhoneMediaMirror.kt`, regole pure
     `media/PhoneMediaPick.kt` + `PhoneMediaPickTest`): le sessioni del telefono (Spotify, NPR… col Bluetooth)
     da `OnActiveSessionsChangedListener` e un `MediaController.Callback` per sessione, tenute da `CarHome`

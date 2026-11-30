@@ -15,6 +15,7 @@
     <string name="cinema_engine_not_published">Für myCar %1$s gibt es noch keine Firefox-Engine.</string>
     <string name="cinema_engine_cache_stale">Die heruntergeladene Engine passt nicht mehr zu dieser App. Lade sie erneut herunter.</string>
     <string name="cinema_engine_integrity">Die Engine hat die Integritätsprüfung nicht bestanden. Lade sie erneut herunter.</string>
+    <string name="cinema_engine_restart_during_drive">Firefox ist installiert. Es wird beim Neustart von myCar eingeschaltet, der während einer Fahrt nicht passiert: Öffne diese Einstellungen nach der Fahrt erneut.</string>
     <string name="cinema_engine_unavailable_title">Firefox-Engine nicht verfügbar</string>
     <string name="cinema_engine_not_installed">Die optionale Firefox-Engine ist nicht installiert oder konnte nicht starten.</string>
     <string name="cinema_engine_use_webview">Tippe, um das eingebaute Android WebView zu verwenden.</string>

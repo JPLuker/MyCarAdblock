@@ -59,6 +59,17 @@ object CinemaGeckoBridge {
         info.splitNames?.contains(SPLIT_NAME) == true
     }.getOrDefault(false)
 
+    /**
+     * Installed, but after this process started: its code and native libraries aren't loaded here, and
+     * only a new process has them (see AppRestart). Android's install time against the process's start.
+     */
+    fun installedSinceStart(context: Context): Boolean = installed(context) && runCatching {
+        val updated = context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
+        val started = System.currentTimeMillis() -
+            (android.os.SystemClock.elapsedRealtime() - android.os.Process.getStartElapsedRealtime())
+        updated > started
+    }.getOrDefault(false)
+
     fun open(
         context: Context,
         url: String,
@@ -72,7 +83,8 @@ object CinemaGeckoBridge {
         onFullScreenAspect: (Float?) -> Unit,
         onFailure: (String) -> Unit,
     ): CinemaBrowserSession? {
-        if (!installed(context)) return null
+        // Installed after this process started: not loaded here, and loading it anyway is what crashed.
+        if (!installed(context) || installedSinceStart(context)) return null
         // A SIGSEGV kills the process even with ad blocking OFF. Guard the *entire* Gecko
         // startup, not just WebExtensionController. Never retry automatically on next drive.
         if (!CinemaGeckoAttemptPolicy.shouldStart(CinemaGeckoAttemptGuard.interrupted(context))) {
