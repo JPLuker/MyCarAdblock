@@ -113,4 +113,27 @@ class PhoneMediaPickTest {
         val r = PhonePanelReopen()
         assertFalse(r.update(spotify, playing = false, nowMs = 0))
     }
+
+    @Test fun aPauseTapShowsAtOnceAndTheSessionTakesOverWhenItAgrees() {
+        val p = PlayPress(holdMs = 3_000)
+        p.pressed(spotify, wantPlaying = false, nowMs = 0)
+        assertFalse(p.shown(spotify, playing = true, nowMs = 500))
+        assertFalse(p.shown(spotify, playing = false, nowMs = 900))
+        // Agreed once: a later play from the phone itself shows as it is.
+        assertTrue(p.shown(spotify, playing = true, nowMs = 1_000))
+    }
+
+    @Test fun aTapTheSessionNeverConfirmsGivesWay() {
+        val p = PlayPress(holdMs = 3_000)
+        p.pressed(spotify, wantPlaying = true, nowMs = 0)
+        assertTrue(p.shown(spotify, playing = false, nowMs = 2_999))
+        assertFalse(p.shown(spotify, playing = false, nowMs = 3_000))
+    }
+
+    @Test fun aTapCountsOnlyForItsApp() {
+        val p = PlayPress()
+        p.pressed(spotify, wantPlaying = true, nowMs = 0)
+        assertFalse(p.shown(npr, playing = false, nowMs = 100))
+        assertFalse(p.shown(spotify, playing = false, nowMs = 200))
+    }
 }

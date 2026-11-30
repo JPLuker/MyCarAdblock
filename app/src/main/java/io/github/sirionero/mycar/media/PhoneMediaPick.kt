@@ -82,3 +82,33 @@ class PhonePanelReopen(private val newSessionAfterMs: Long = NEW_SESSION_AFTER_M
         const val NEW_SESSION_AFTER_MS = 30_000L
     }
 }
+
+/**
+ * A play/pause tap on the phone's player shown at once. Some players take a second or more to tell their
+ * session (a web player that polls its service); the button shouldn't wait for them. The session's own state
+ * wins as soon as it agrees, when another app is chosen, or after [holdMs].
+ */
+class PlayPress(private val holdMs: Long = HOLD_MS) {
+    private var packageName: String? = null
+    private var want = false
+    private var until = 0L
+
+    fun pressed(packageName: String, wantPlaying: Boolean, nowMs: Long) {
+        this.packageName = packageName
+        want = wantPlaying
+        until = nowMs + holdMs
+    }
+
+    /** What to show for [packageName], whose session says [playing]. */
+    fun shown(packageName: String, playing: Boolean, nowMs: Long): Boolean {
+        if (this.packageName != packageName || nowMs >= until || playing == want) {
+            this.packageName = null
+            return playing
+        }
+        return want
+    }
+
+    companion object {
+        const val HOLD_MS = 3_000L
+    }
+}

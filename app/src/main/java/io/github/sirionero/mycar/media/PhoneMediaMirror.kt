@@ -9,6 +9,7 @@ import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -27,7 +28,11 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import io.github.sirionero.mycar.car.MediaIcons
+import io.github.sirionero.mycar.car.theme.GsColors
+import io.github.sirionero.mycar.car.theme.GsIconBox
 import io.github.sirionero.mycar.car.theme.GsIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.Color
 import io.github.sirionero.mycar.car.theme.GsTone
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -134,10 +139,17 @@ object PhoneMediaMirror {
     private var registered = false
     /** The system's order: most recently active first. */
     private var sessions: List<MediaController> = emptyList()
-    private val callbacks = HashMap<android.media.session.MediaSession.Token, MediaController.Callback>()
+    /** Each callback with the controller it was registered on: a later list brings new controller objects. */
+    private val callbacks = HashMap<android.media.session.MediaSession.Token, Pair<MediaController, MediaController.Callback>>()
     private var chosen: MediaController? = null
     private val labels = HashMap<String, String>()
     private var lastLog: String? = null
+    private val press = PlayPress()
+    /** When the driver last tapped a button, to log how long the player took to answer. */
+    private var tappedAt = 0L
+    private var tapped = ""
+    private var lastSong: String? = null
+    private val refreshNow = Runnable { refresh() }
 
     private val sessionsChanged = MediaSessionManager.OnActiveSessionsChangedListener { list -> track(list.orEmpty()) }
 
@@ -177,8 +189,11 @@ object PhoneMediaMirror {
         }
         registered = false
         track(emptyList())
+        main.removeCallbacks(refreshNow)
         app = null
         lastLog = null
+        lastSong = null
+        tappedAt = 0L
     }
 
     private fun register() {
@@ -200,8 +215,7 @@ object PhoneMediaMirror {
     private fun track(list: List<MediaController>) {
         val tokens = list.map { it.sessionToken }.toSet()
         callbacks.keys.filter { it !in tokens }.forEach { token ->
-            val callback = callbacks.remove(token)
-            sessions.firstOrNull { it.sessionToken == token }?.let { c -> callback?.let(c::unregisterCallback) }
+            callbacks.remove(token)?.let { (controller, callback) -> runCatching { controller.unregisterCallback(callback) } }
         }
         list.forEach { controller ->
             if (controller.sessionToken !in callbacks) {
@@ -211,7 +225,7 @@ object PhoneMediaMirror {
                     override fun onSessionDestroyed() = refresh()
                 }
                 runCatching { controller.registerCallback(callback, main) }
-                callbacks[controller.sessionToken] = callback
+                callbacks[controller.sessionToken] = controller to callback
             }
         }
         sessions = list
@@ -232,7 +246,13 @@ object PhoneMediaMirror {
         val pick = PhoneMediaPick.choose(candidates, blocked, context.packageName)
         val controller = pick?.let { p -> sessions.getOrNull(candidates.indexOfFirst { it === p }) }
         chosen = controller
-        _current.value = controller?.let { now(context, it) }
+        val shown = controller?.let { now(context, it) }?.let { n ->
+            val clock = SystemClock.elapsedRealtime()
+            answered(n, clock)
+            val playing = press.shown(n.packageName, n.playing, clock)
+            if (playing == n.playing) n else n.copy(state = if (playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED)
+        }
+        _current.value = shown
         val line = "phone media: access=${_access.value} sessions=${sessions.size} " +
             "(${candidates.joinToString { "${it.packageName}:${it.state}" }}) blocked=${blocked.size} selected=${pick?.packageName ?: "none"}:${pick?.state}"
         if (line != lastLog) {
@@ -262,15 +282,57 @@ object PhoneMediaMirror {
         )
     }
 
-    /** The chosen session's buttons; a session that went away in between does nothing. */
-    fun playPause() {
-        val c = chosen ?: return
-        runCatching { if (c.playbackState?.state == PlaybackState.STATE_PLAYING) c.transportControls.pause() else c.transportControls.play() }
+    /** Logs, once, how long the player took to show a tap: a slow player is the player, not the car. */
+    private fun answered(n: PhoneNow, clock: Long) {
+        val song = "${n.packageName}|${n.title}|${n.artist}"
+        val songChanged = lastSong != null && song != lastSong
+        lastSong = song
+        if (tappedAt == 0L) return
+        val after = clock - tappedAt
+        val done = when (tapped) {
+            "pause" -> !n.playing
+            "play" -> n.playing
+            else -> songChanged
+        }
+        if (done) {
+            MyCarLog.i("phone media: ${n.packageName} showed $tapped after $after ms")
+            tappedAt = 0L
+        } else if (after > 10_000) {
+            MyCarLog.w("phone media: ${n.packageName} didn't show $tapped within 10 s")
+            tappedAt = 0L
+        }
     }
 
-    fun next() { runCatching { chosen?.transportControls?.skipToNext() } }
+    private fun tap(what: String) {
+        tapped = what
+        tappedAt = SystemClock.elapsedRealtime()
+    }
 
-    fun previous() { runCatching { chosen?.transportControls?.skipToPrevious() } }
+    /**
+     * The chosen session's buttons; a session that went away in between does nothing. Play/pause shows at
+     * once ([PlayPress]); the session's own state takes over when it catches up.
+     */
+    fun playPause() {
+        val c = chosen ?: return
+        val shown = _current.value
+        val playing = shown?.playing ?: (c.playbackState?.state == PlaybackState.STATE_PLAYING)
+        tap(if (playing) "pause" else "play")
+        runCatching { if (playing) c.transportControls.pause() else c.transportControls.play() }
+        press.pressed(c.packageName, wantPlaying = !playing, nowMs = SystemClock.elapsedRealtime())
+        shown?.let { _current.value = it.copy(state = if (playing) PlaybackState.STATE_PAUSED else PlaybackState.STATE_PLAYING) }
+        main.removeCallbacks(refreshNow)
+        main.postDelayed(refreshNow, PlayPress.HOLD_MS)
+    }
+
+    fun next() {
+        tap("next")
+        runCatching { chosen?.transportControls?.skipToNext() }
+    }
+
+    fun previous() {
+        tap("previous")
+        runCatching { chosen?.transportControls?.skipToPrevious() }
+    }
 }
 
 /**
@@ -322,10 +384,13 @@ fun PhoneMediaMirrorPanel(modifier: Modifier = Modifier, onClose: (() -> Unit)? 
             }
         }
         if (onClose != null && current != null) {
-            GsIconButton(
-                Icons.Filled.Close, stringResource(R.string.car_player_close), onClose,
-                Modifier.align(Alignment.TopEnd).padding(10.dp), size = 52.dp, shape = CircleShape,
-            )
+            // Small and quiet: the column's least used button. The touch area stays 52 dp.
+            GsIconBox(
+                onClose, Modifier.align(Alignment.TopEnd).padding(4.dp).size(52.dp),
+                colors = GsColors(Color.Transparent, MaterialTheme.colorScheme.onSurfaceVariant), shape = CircleShape,
+            ) {
+                Icon(Icons.Filled.Close, stringResource(R.string.car_player_close), Modifier.size(20.dp))
+            }
         }
     }
 }
