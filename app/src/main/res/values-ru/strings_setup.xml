@@ -63,8 +63,8 @@
     <string name="setup_more_show_more">Показать больше</string>
     <string name="setup_more_show_less">Показать меньше</string>
     <string name="setup_more_later">Всё это можно сделать и позже.</string>
-    <string name="setup_messages_title">Сообщения</string>
-    <string name="setup_messages_body">Автомобиль показывает ваши сообщения, зачитывает их вслух и позволяет ответить. Включите myCar на открывшейся странице. Если Android скажет, что это настройка с ограниченным доступом, откройте страницу «О приложении» myCar, нажмите ⋮, затем «Разрешить доступ к настройкам» и попробуйте снова.</string>
+    <string name="setup_messages_title">Музыка и сообщения из приложений телефона</string>
+    <string name="setup_messages_body">Автомобиль показывает, что играет в Spotify или другом приложении телефона, с его кнопками, и ваши сообщения. Включите myCar на открывшейся странице. Если Android скажет, что это настройка с ограниченным доступом, нажмите «Открыть настройки», затем ⋮, затем «Разрешить доступ к настройкам» и попробуйте снова.</string>
     <string name="setup_messages_open">Открыть доступ к уведомлениям</string>
     <string name="setup_calendar_title">Календарь</string>
     <string name="setup_calendar_body">На экране автомобиля будет ваше следующее событие. myCar только читает календарь.</string>

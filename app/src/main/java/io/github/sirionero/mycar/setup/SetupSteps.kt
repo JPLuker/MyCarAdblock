@@ -60,7 +60,17 @@ object SetupSteps {
                 else -> Status.TODO
             },
         ),
-        Step(Id.MESSAGES, Group.MORE, optional(s.messages)),
+        // With the drive, not folded away in More: notification access is what lets the car show and control
+        // Spotify or any phone player, as well as the messages. Done with it off, it isn't offered first again.
+        Step(
+            Id.MESSAGES,
+            Group.DRIVE,
+            when {
+                s.messages -> Status.DONE
+                Id.MESSAGES in s.skipped -> Status.SKIPPED
+                else -> Status.TODO
+            },
+        ),
         Step(Id.CALENDAR, Group.MORE, optional(s.calendar)),
         Step(Id.NOTIFICATIONS, Group.MORE, optional(s.notifications)),
         Step(Id.SCREENING, Group.MORE, optional(s.screening)),

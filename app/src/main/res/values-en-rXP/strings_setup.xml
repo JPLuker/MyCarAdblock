@@ -37,8 +37,6 @@
     <string name="setup_drive_body">Your car shows who\'s calling and your recent calls, and can dial your contacts, the chart knows where you are, and music can reach the car without Bluetooth. Android asks a few times: tap Allow each time. myCar only reads, and listens only when you tap the mic.</string>
 
     <string name="setup_more_later">Everything here can wait for a later tide.</string>
-    <string name="setup_messages_title">Bottle mail</string>
-    <string name="setup_messages_body">The car shows your messages, reads them aloud and lets you send word back. Turn myCar on in the page this opens. If Android says it\'s a restricted setting: open myCar\'s app info, tap ⋮, then Allow restricted settings, and try again.</string>
     <string name="setup_calendar_body">The helm shows your next event. myCar only reads your calendar.</string>
     <string name="setup_notifications_body">Lets myCar show that it\'s connected to the car, with Stop while it sends the phone\'s sound, and tell you when a refit is out.</string>
     <string name="setup_screening_button">Fit out</string>

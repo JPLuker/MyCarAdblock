@@ -61,8 +61,8 @@
     <string name="setup_more_show_more">Mostrar más</string>
     <string name="setup_more_show_less">Mostrar menos</string>
     <string name="setup_more_later">Todo lo de aquí también se puede hacer más tarde.</string>
-    <string name="setup_messages_title">Mensajes</string>
-    <string name="setup_messages_body">El coche muestra tus mensajes, los lee en voz alta y te deja responder. Activa myCar en la página que se abre. Si Android dice que es un ajuste restringido: abre la información de la app de myCar, toca ⋮, luego Permitir ajustes restringidos, y vuelve a intentarlo.</string>
+    <string name="setup_messages_title">Música y mensajes de las apps del teléfono</string>
+    <string name="setup_messages_body">El coche muestra lo que suena en Spotify o en otra app del teléfono, con sus botones, y tus mensajes. Activa myCar en la página que se abre. Si Android dice que es un ajuste restringido: toca Abrir ajustes, luego ⋮, luego Permitir ajustes restringidos, y vuelve a intentarlo.</string>
     <string name="setup_messages_open">Abrir acceso a notificaciones</string>
     <string name="setup_calendar_title">Calendario</string>
     <string name="setup_calendar_body">La pantalla del coche muestra tu próximo evento. myCar solo lee tu calendario.</string>

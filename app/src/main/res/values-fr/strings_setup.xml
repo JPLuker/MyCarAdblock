@@ -61,8 +61,8 @@
     <string name="setup_more_show_more">Afficher plus</string>
     <string name="setup_more_show_less">Afficher moins</string>
     <string name="setup_more_later">Tout ceci peut aussi se faire plus tard.</string>
-    <string name="setup_messages_title">Messages</string>
-    <string name="setup_messages_body">La voiture affiche vos messages, les lit à voix haute et vous permet de répondre. Activez myCar sur la page qui s’ouvre. Si Android parle d’un paramètre restreint : ouvrez les infos sur l’appli de myCar, appuyez sur ⋮, puis sur Autoriser les paramètres restreints, et réessayez.</string>
+    <string name="setup_messages_title">Musique et messages des applis du téléphone</string>
+    <string name="setup_messages_body">La voiture affiche ce que joue Spotify ou une autre appli du téléphone, avec ses boutons, et vos messages. Activez myCar sur la page qui s’ouvre. Si Android parle d’un paramètre restreint : appuyez sur Ouvrir les paramètres, puis sur ⋮, puis sur Autoriser les paramètres restreints, et réessayez.</string>
     <string name="setup_messages_open">Ouvrir l’accès aux notifications</string>
     <string name="setup_calendar_title">Agenda</string>
     <string name="setup_calendar_body">L’écran de la voiture affiche votre prochain événement. myCar ne fait que lire votre agenda.</string>

@@ -38,8 +38,6 @@
     <string name="setup_more_show_more">Svela altro</string>
     <string name="setup_more_show_less">Sottocoperta</string>
     <string name="setup_more_later">Tutto questo si può fare anche dopo, alla prossima marea.</string>
-    <string name="setup_messages_title">Dispacci</string>
-    <string name="setup_messages_body">L\'auto mostra i tuoi dispacci, li legge ad alta voce e ti fa rispondere. Attiva myCar nella pagina che si apre. Se Android dice che è un\'impostazione con limitazioni: apri le informazioni app di myCar, tocca ⋮, poi «Consenti impostazioni con limitazioni», e riprova.</string>
     <string name="setup_calendar_body">Lo schermo di bordo mostra il tuo prossimo evento. myCar legge soltanto il tuo calendario.</string>
     <string name="setup_notifications_body">Permette a myCar di mostrare che è collegata all\'auto, con «Interrompi» mentre manda il suono del telefono, e di avvisarti quando approda un aggiornamento.</string>
     <string name="setup_screening_body">Con l\'auto collegata, una chiamata da un numero che non è nei tuoi contatti aspetta qualche secondo in rada prima di squillare, così puoi rifiutarla dall\'auto.</string>

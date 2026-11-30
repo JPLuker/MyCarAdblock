@@ -23,8 +23,6 @@
     <string name="setup_drive_body">Seu carro mostra quem está ligando e suas chamadas recentes, e pode ligar para seus contatos; o mapa sabe onde você está; e as cantigas podem chegar ao carro sem Bluetooth. O Android pergunta algumas vezes: toque em Permitir em todas. O myCar só lê, e só ouve quando você toca no microfone.</string>
 
     <string name="setup_more_later">Tudo aqui também pode ser feito depois, na próxima maré.</string>
-    <string name="setup_messages_title">Correio</string>
-    <string name="setup_messages_body">O Correio de bordo mostra suas mensagens, lê em voz alta e deixa você responder. Ative o myCar na página que vai abrir. Se o Android disser que é uma configuração restrita: abra as informações do app myCar, toque em ⋮, depois em Permitir configurações restritas, e tente de novo.</string>
     <string name="setup_calendar_body">A tela de bordo mostra seu próximo evento. O myCar só lê sua agenda.</string>
     <string name="setup_screening_button">Preparar</string>
     <string name="setup_audio_title">Som a bordo</string>

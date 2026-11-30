@@ -54,25 +54,34 @@ class SetupStepsTest {
         val connectable = fresh.copy(hasCertificate = true, keepAndroidAuto = true)
         assertEquals(emptyList<SetupSteps.Step>(), SetupSteps.leftToConnect(SetupSteps.compute(connectable)))
         assertEquals(Id.PERMISSIONS, next(connectable))
-        assertNull(next(connectable.copy(driveMissing = emptyList())))
+        assertEquals(Id.MESSAGES, next(connectable.copy(driveMissing = emptyList())))
+        assertNull(next(connectable.copy(driveMissing = emptyList(), messages = true)))
+    }
+
+    @Test
+    fun `notification access skipped is not offered first again`() {
+        val allowed = fresh.copy(hasCertificate = true, keepAndroidAuto = true, driveMissing = emptyList())
+        val skipped = allowed.copy(skipped = setOf(Id.MESSAGES))
+        assertNull(next(skipped))
+        assertEquals(Status.SKIPPED, status(skipped, Id.MESSAGES))
     }
 
     @Test
     fun `skipped or blocked permissions are not offered first again`() {
         val connectable = fresh.copy(hasCertificate = true, keepAndroidAuto = true)
-        assertNull(next(connectable.copy(skipped = setOf(Id.PERMISSIONS))))
+        assertEquals(Id.MESSAGES, next(connectable.copy(skipped = setOf(Id.PERMISSIONS))))
         assertEquals(Status.SKIPPED, status(connectable.copy(skipped = setOf(Id.PERMISSIONS)), Id.PERMISSIONS))
         val blocked = connectable.copy(driveBlocked = listOf("Location"))
         assertEquals(Status.BLOCKED, status(blocked, Id.PERMISSIONS))
-        assertNull(next(blocked))
+        assertEquals(Id.MESSAGES, next(blocked))
     }
 
     @Test
     fun `the optional ones never take the big button`() {
-        val allButMore = fresh.copy(hasCertificate = true, keepAndroidAuto = true, driveMissing = emptyList())
+        val allButMore = fresh.copy(hasCertificate = true, keepAndroidAuto = true, driveMissing = emptyList(), messages = true)
         assertNull(next(allButMore))
-        assertEquals(4, SetupSteps.moreLeft(SetupSteps.compute(allButMore)))
-        val everything = allButMore.copy(messages = true, calendar = true, notifications = true, screening = true)
+        assertEquals(3, SetupSteps.moreLeft(SetupSteps.compute(allButMore)))
+        val everything = allButMore.copy(calendar = true, notifications = true, screening = true)
         assertEquals(0, SetupSteps.moreLeft(SetupSteps.compute(everything)))
     }
 

@@ -34,8 +34,6 @@
     <string name="setup_drive_body">汽车会显示来电者和最近通话，并能拨打你的联系人；海图能知道你在哪里；不用蓝牙也能把船歌传到车上。Android 会询问几次：每次都点按“允许”。myCar 只读取信息，并且只在你点按麦克风时才会听。</string>
 
     <string name="setup_more_later">这些都可以等下一波潮水再设置。</string>
-    <string name="setup_messages_title">漂流瓶</string>
-    <string name="setup_messages_body">汽车会在“漂流瓶”里显示你的消息、朗读消息，并让你回复。在打开的页面中开启 myCar。如果 Android 提示这是受限制的设置：打开 myCar 的应用信息，点按 ⋮，然后点按“允许受限制的设置”，再试一次。</string>
     <string name="setup_calendar_body">船上屏幕会显示你的下一个日程。myCar 只读取你的日历。</string>
     <string name="setup_notifications_body">让 myCar 显示它已连接到汽车，在发送手机声音时提供“停止”按钮，并在有新帆时通知你。</string>
     <string name="setup_audio_title">船上音频</string>

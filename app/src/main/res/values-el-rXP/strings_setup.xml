@@ -37,7 +37,6 @@
     <string name="setup_more_show_more">Περισσότερα στο φως</string>
     <string name="setup_more_show_less">Πίσω στο αμπάρι</string>
     <string name="setup_more_later">Όλα αυτά λειτουργούν και σε άλλη βάρδια.</string>
-    <string name="setup_messages_title">Μπουκάλια</string>
     <string name="setup_calendar_body">Η οθόνη του καραβιού δείχνει το επόμενο συμβάν σας. Το myCar μόνο διαβάζει το ημερολόγιό σας.</string>
     <string name="setup_screening_button">Ξάρτισμα</string>
     <string name="setup_audio_title">Ήχος στο καράβι</string>

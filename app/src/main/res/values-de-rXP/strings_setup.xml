@@ -26,8 +26,6 @@
     <string name="setup_drive_body">Dein Auto zeigt, wer anruft, und deine letzten Anrufe und kann deine Kontakte anrufen; die Karte weiß, wo du bist; und Musik kommt auch ohne Bluetooth an Bord. Android fragt ein paar Mal: Tippe jedes Mal auf „Zulassen“. myCar liest nur und hört nur zu, wenn du auf das Mikrofon tippst.</string>
 
     <string name="setup_more_later">Alles hier geht auch noch, wenn du schon in See gestochen bist.</string>
-    <string name="setup_messages_title">Flaschenpost</string>
-    <string name="setup_messages_body">Das Auto zeigt deine Flaschenposten, liest sie vor und lässt dich antworten. Schalte myCar auf der Seite ein, die sich gleich öffnet. Wenn Android sagt, dass es eine eingeschränkte Einstellung ist: Öffne die App-Info von myCar, tippe auf ⋮, dann auf „Eingeschränkte Einstellungen zulassen“, und versuche es erneut.</string>
     <string name="setup_calendar_body">Der Bordbildschirm zeigt deinen nächsten Termin. myCar liest deinen Kalender nur.</string>
     <string name="setup_notifications_body">Damit kann myCar zeigen, dass es mit dem Auto verbunden ist, mit „Stopp“, solange es den Ton des Telefons an Bord schickt, und dir sagen, wenn ein Update da ist.</string>
     <string name="setup_screening_button">Klarmachen</string>

@@ -91,9 +91,9 @@
     <string name="setup_more_show_more">Show more</string>
     <string name="setup_more_show_less">Show less</string>
     <string name="setup_more_later">Everything here also works later.</string>
-    <string name="setup_messages_title">Messages</string>
+    <string name="setup_messages_title">Music and messages from phone apps</string>
     <!-- "⋮" is the menu of Android's app info; "Allow restricted settings" is in that menu -->
-    <string name="setup_messages_body">The car shows your messages, reads them aloud and lets you reply. Turn myCar on in the page this opens. If Android says it\'s a restricted setting: open myCar\'s app info, tap ⋮, then Allow restricted settings, and try again.</string>
+    <string name="setup_messages_body">Lets the car show what Spotify or any other app is playing on the phone, with its buttons, and show your messages. Turn myCar on in the page this opens. If Android says it\'s a restricted setting: tap Open settings, then ⋮, then Allow restricted settings, and try again.</string>
     <string name="setup_messages_open">Open notification access</string>
     <string name="setup_calendar_title">Calendar</string>
     <string name="setup_calendar_body">The car screen shows your next event. myCar only reads your calendar.</string>

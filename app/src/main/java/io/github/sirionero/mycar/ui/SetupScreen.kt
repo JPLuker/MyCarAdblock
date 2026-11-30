@@ -121,6 +121,7 @@ fun SetupScreen(entry: SetupEntry, onDone: () -> Unit, onRequestCallScreening: (
     /** [passOver]: "Done" with calls, map and music still off, which then aren't offered first again. */
     fun finish(passOver: Boolean = false) {
         if (passOver && status(Id.PERMISSIONS) == Status.TODO) FirstSetup.skip(context, Id.PERMISSIONS)
+        if (passOver && status(Id.MESSAGES) == Status.TODO) FirstSetup.skip(context, Id.MESSAGES)
         FirstSetup.finish(context)
         onDone()
     }
@@ -214,6 +215,10 @@ fun SetupScreen(entry: SetupEntry, onDone: () -> Unit, onRequestCallScreening: (
             context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
         }
     }
+    // Phones without that screen: the app's own settings instead of a crash.
+    fun openNotificationAccess() {
+        if (!NotificationAccess.open(context)) openAppSettings()
+    }
     fun openNotificationSettings() {
         runCatching {
             context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
@@ -250,6 +255,7 @@ fun SetupScreen(entry: SetupEntry, onDone: () -> Unit, onRequestCallScreening: (
                         Id.MYCAR_ON -> turnOn()
                         Id.ANDROID_AUTO -> openAndroidAuto()
                         Id.PERMISSIONS -> allowDrive()
+                        Id.MESSAGES -> openNotificationAccess()
                         else -> finish()
                     }
                 },
@@ -353,6 +359,19 @@ fun SetupScreen(entry: SetupEntry, onDone: () -> Unit, onRequestCallScreening: (
                     else -> Button(onClick = ::allowDrive) { Text(stringResource(R.string.common_allow)) }
                 }
             }
+            val apps = status(Id.MESSAGES)
+            StepCard(
+                stringResource(R.string.setup_messages_title),
+                apps,
+                emphasized = next?.id == Id.MESSAGES,
+                body = stringResource(R.string.setup_messages_body),
+            ) {
+                if (apps != Status.DONE) {
+                    Button(onClick = ::openNotificationAccess) { Text(stringResource(R.string.setup_messages_open)) }
+                    // Android 13+ blocks this for apps not from a store until "Allow restricted settings".
+                    TextButton(onClick = ::openAppSettings) { Text(stringResource(R.string.common_open_settings)) }
+                }
+            }
             // With the drive, not folded away in More: it decides Android's question at each drive and
             // whether the car's radio stays. A choice is always made (Automatic), so it never holds up Done.
             StepCard(stringResource(R.string.setup_audio_title), Status.DONE, body = stringResource(R.string.setup_audio_body)) {
@@ -362,10 +381,6 @@ fun SetupScreen(entry: SetupEntry, onDone: () -> Unit, onRequestCallScreening: (
             MoreSection(
                 steps = steps,
                 expandedAtStart = entry == SetupEntry.RETURN,
-                onMessages = {
-                    // Phones without that screen: the app's own settings instead of a crash.
-                    if (!NotificationAccess.open(context)) openAppSettings()
-                },
                 onCalendar = { askOne(Manifest.permission.READ_CALENDAR) },
                 onNotifications = { askOne(Manifest.permission.POST_NOTIFICATIONS) },
                 onScreening = onRequestCallScreening,
@@ -446,7 +461,6 @@ private fun AndroidAutoStep(
 private fun MoreSection(
     steps: List<SetupSteps.Step>,
     expandedAtStart: Boolean,
-    onMessages: () -> Unit,
     onCalendar: () -> Unit,
     onNotifications: () -> Unit,
     onScreening: () -> Unit,
@@ -477,9 +491,6 @@ private fun MoreSection(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     if (!expanded) return
-    StepCard(stringResource(R.string.setup_messages_title), status(Id.MESSAGES), body = stringResource(R.string.setup_messages_body)) {
-        if (status(Id.MESSAGES) != Status.DONE) Button(onClick = onMessages) { Text(stringResource(R.string.setup_messages_open)) }
-    }
     StepCard(stringResource(R.string.setup_calendar_title), status(Id.CALENDAR), body = stringResource(R.string.setup_calendar_body)) {
         if (status(Id.CALENDAR) != Status.DONE) Button(onClick = onCalendar) { Text(stringResource(R.string.common_allow)) }
     }
@@ -624,6 +635,7 @@ private fun BottomBar(
                 else -> stringResource(R.string.setup_aa_open)
             }
         next?.id == Id.PERMISSIONS -> stringResource(R.string.setup_bar_ready_to_connect) to stringResource(R.string.setup_bar_allow_drive)
+        next?.id == Id.MESSAGES -> stringResource(R.string.setup_bar_ready_to_connect) to stringResource(R.string.setup_messages_open)
         else -> stringResource(R.string.setup_bar_ready) to stringResource(R.string.common_done)
     }
     Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
