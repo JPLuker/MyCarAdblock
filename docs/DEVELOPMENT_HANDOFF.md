@@ -37,7 +37,7 @@ Status legend: **committed** / **CI-verified** (build, unit tests, translations,
 - Logs to look for in a device log: `phone media: access=… sessions=N (pkg:state, …) blocked=N selected=pkg:state`, `phone media: … started a new session, music column back`, `home: beside the map: …` (says what the column shows or exactly why nothing: forceMapOnly, panel, musicShown, phone and car state).
 
 ### Known gaps / follow-ups
-- New user-visible strings in the phone-media and privacy UI are English-only (same as the earlier commits on this branch); upstream rule is 9 languages + piratesco. Translate before merge.
+- All texts this branch adds are in the 9 languages (`strings_phone_media.xml`, `strings_firefox.xml`, commit `1bf59a1`); no piratesco versions yet (they fall back to the normal language, which the project allows).
 - Private mode: a private notification still pops up for alert-worthy posts (by design: "New notification"). Switching Off/Private → Full does not re-seed notifications already on the phone; new ones show in full.
 - Debug pre-releases are public on the releases page; only the newest 3 are kept. The updater ignores `debug-*` tags.
 
