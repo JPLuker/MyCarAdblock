@@ -1881,7 +1881,12 @@ Tutti i token in un solo posto, `car/design/`:
     Niente X sul pannello (richiesta dell'utente): la chiude e la riporta il brano nel dock. Chiusa, la colonna torna solo per un ascolto nuovo (`PhonePanelReopen`: altra app, o la stessa dopo 30 s
     ferma); il brano nel dock (`DockPhoneMedia`) la riporta. Log: `phone media:` e `home: beside the map:`.
     Play/pausa si vede subito (`PlayPress`, 3 s, poi vale lo stato della sessione); ogni tocco scrive dopo quanti
-    ms l'app lo mostra ("showed pause after N ms"). L'accesso alle notifiche (che serve anche a questo) nella
+    ms l'app lo mostra ("showed pause after N ms"). Dopo il test in auto del 30/11 (debug-421: ▶/⏸ senza effetto) i tasti
+    passano da `MediaTap` (puro, `MediaTapTest`): play o pausa dallo stato vero della sessione (un secondo tocco
+    rovescia il primo), controller rinnovato al tocco, e se l'app non lo mostra entro 1,5 s (salti 4 s) si
+    riprova con un tasto multimediale alla sua sessione, poi con quello di Android (solo se è la sessione in cima).
+    Log: `phone media: tap … -> pkg (session state …)`, `answered … by …`, `ignored … every way`; il ▶/⏸ del
+    lettore dell'auto scrive `media: tap … -> pkg (car player)`. L'accesso alle notifiche (che serve anche a questo) nella
     prima configurazione sta col viaggio, non in More: "Music and messages from phone apps", col tasto grande
     dopo i permessi, saltato con Done (`Id.MESSAGES` in `skipped`) I passi per il blocco «Impostazione con limitazioni» di Android
     (`notification_access_steps`: toccare una volta l'interruttore grigio, poi app info ⋮ → Allow restricted settings,

@@ -18,6 +18,12 @@ Finish the existing Cinema/Firefox/phone-media PR to **code complete**, fix regr
 - User reported **PASS on physical car** for: Cinema full-width Vela Maps surface layering; Maps + Cinema split rendering; YouTube controls unobstructed; Firefox keyboard no dropped characters. Do not needlessly reopen these unless a regression appears.
 - User reported **FAIL** for Spotify phone media mirroring: Spotify was actively playing via Bluetooth but the car showed full-width Vela Maps without the expected music panel. The fixes below are source/CI verified only, **not device verified**.
 
+## Session of 2026-12-15: media buttons after the Nov 30 car test
+
+- Nov 30 car test on `debug-421`: the column showed the song, but ▶ did nothing and ⏸ didn't pause after starting playback on the phone. Which panel got the tap (phone column or car player) and which app was playing are unknown; no log came back.
+- Two field rounds failed, so per InternalDesignGuidelines CODING 1.9 this change hardens and instruments instead of guessing again: `media/MediaTap.kt` (+ `MediaTapTest`). Each phone-panel tap picks play or pause from the session's real state, uses a controller read fresh from Android, checks after 1.5 s (skips 4 s), then retries with a media key to the app's session, then (only if it's Android's top session) a key through `AudioManager`. Every step is logged; the car player's ▶/⏸ now logs which app it went to.
+- Status: committed, CI pending at time of writing, **not device verified**. Next car test must include sending the live log (Settings → Help & tools → Live log → Share) right after the media steps.
+
 ## Session of 2026-11-29 (evening): what changed
 
 Status legend: **committed** / **CI-verified** (build, unit tests, translations, emulator base-APK startup, publish) / **device-verified**.

@@ -3,6 +3,7 @@ package io.github.sirionero.mycar.media
 import android.content.ComponentName
 import android.content.Context
 import android.graphics.Bitmap
+import android.media.AudioManager
 import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
@@ -11,6 +12,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
+import android.view.KeyEvent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -185,6 +187,8 @@ object PhoneMediaMirror {
         registered = false
         track(emptyList())
         main.removeCallbacks(refreshNow)
+        main.removeCallbacks(checkTap)
+        attempt = null
         app = null
         lastLog = null
         lastSong = null
@@ -303,30 +307,142 @@ object PhoneMediaMirror {
         tappedAt = SystemClock.elapsedRealtime()
     }
 
+    /** A tap being worked on: which way it went last, and what the app showed before it. */
+    private class Attempt(val packageName: String, val ask: MediaTap.Ask, val songBefore: String, val startedAt: Long) {
+        var way = MediaTap.Way.CONTROLS
+    }
+    private var attempt: Attempt? = null
+    private val checkTap = Runnable { checkAttempt() }
+
     /**
-     * The chosen session's buttons; a session that went away in between does nothing. Play/pause shows at
-     * once ([PlayPress]); the session's own state takes over when it catches up.
+     * A controller for [packageName] read from Android's list at the moment of the tap, so a tap never goes
+     * to a session that went away: the chosen session itself if it's still there, else that app's playing
+     * one, else its first.
+     */
+    private fun fresh(packageName: String): MediaController? {
+        val context = app ?: return null
+        val list = allSessions(context).filter { it.packageName == packageName }
+        val token = chosen?.sessionToken
+        return list.firstOrNull { it.sessionToken == token }
+            ?: list.firstOrNull { MediaTap.playing(it.playbackState?.state ?: PlaybackState.STATE_NONE) }
+            ?: list.firstOrNull()
+    }
+
+    private fun songOf(c: MediaController): String =
+        "${c.metadata?.getString(MediaMetadata.METADATA_KEY_TITLE)}|${c.metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST)}"
+
+    private fun stateOf(c: MediaController): Int = c.playbackState?.state ?: PlaybackState.STATE_NONE
+
+    private fun actionsOf(c: MediaController): String = java.lang.Long.toHexString(c.playbackState?.actions ?: 0L)
+
+    /** Sends [ask] one [way]; a failure is logged, not swallowed, so the log shows why nothing happened. */
+    private fun send(c: MediaController, ask: MediaTap.Ask, way: MediaTap.Way) {
+        try {
+            when (way) {
+                MediaTap.Way.CONTROLS -> {
+                    val t = c.transportControls
+                    when (ask) {
+                        MediaTap.Ask.PLAY -> t.play()
+                        MediaTap.Ask.PAUSE -> t.pause()
+                        MediaTap.Ask.NEXT -> t.skipToNext()
+                        MediaTap.Ask.PREVIOUS -> t.skipToPrevious()
+                    }
+                }
+                MediaTap.Way.SESSION_KEY -> {
+                    val code = MediaTap.keyCode(ask)
+                    val down = c.dispatchMediaButtonEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))
+                    val up = c.dispatchMediaButtonEvent(KeyEvent(KeyEvent.ACTION_UP, code))
+                    if (!down || !up) MyCarLog.w("phone media: ${c.packageName}'s session didn't take the ${ask.logName} key")
+                }
+                MediaTap.Way.SYSTEM_KEY -> {
+                    val audio = app?.getSystemService(AudioManager::class.java) ?: return
+                    val code = MediaTap.keyCode(ask)
+                    audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))
+                    audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
+                }
+            }
+        } catch (e: Exception) {
+            MyCarLog.w("phone media: ${ask.logName} to ${c.packageName} by ${way.logName} failed: ${e.javaClass.simpleName}: ${e.message}")
+        }
+    }
+
+    private fun start(ask: MediaTap.Ask, c: MediaController) {
+        main.removeCallbacks(checkTap)
+        attempt?.let { MyCarLog.i("phone media: ${it.ask.logName} to ${it.packageName} not shown yet when the next tap came") }
+        val a = Attempt(c.packageName, ask, songOf(c), SystemClock.elapsedRealtime())
+        attempt = a
+        tap(ask.logName)
+        MyCarLog.i(
+            "phone media: tap ${ask.logName} -> ${c.packageName} (session state ${stateOf(c)}, shown ${_current.value?.state}, " +
+                "actions 0x${actionsOf(c)}) by ${a.way.logName}"
+        )
+        send(c, ask, a.way)
+        main.postDelayed(checkTap, MediaTap.checkAfter(ask))
+    }
+
+    /** Did the app show the tap? If not, the next way; after the last, one line that says it ignored them all. */
+    private fun checkAttempt() {
+        val a = attempt ?: return
+        val context = app ?: return
+        val c = fresh(a.packageName)
+        val after = SystemClock.elapsedRealtime() - a.startedAt
+        if (c == null) {
+            MyCarLog.w("phone media: ${a.packageName} has no session any more; ${a.ask.logName} dropped after $after ms")
+            attempt = null
+            return
+        }
+        if (MediaTap.answered(a.ask, stateOf(c), a.songBefore, songOf(c))) {
+            MyCarLog.i("phone media: ${a.packageName} answered ${a.ask.logName} after $after ms by ${a.way.logName}")
+            attempt = null
+            return
+        }
+        // Android's audio service hands a media key to its top media session: only use it when that's this app.
+        val reaches = allSessions(context).firstOrNull()?.packageName == a.packageName
+        val next = MediaTap.nextWay(a.way, reaches)
+        if (next == null) {
+            MyCarLog.w(
+                "phone media: ${a.packageName} ignored ${a.ask.logName} every way it was sent (session state ${stateOf(c)}, " +
+                    "actions 0x${actionsOf(c)}, Android's key reaches it: $reaches)"
+            )
+            attempt = null
+            main.removeCallbacks(refreshNow)
+            refresh()
+            return
+        }
+        MyCarLog.i("phone media: ${a.packageName} didn't show ${a.ask.logName} after $after ms; trying ${next.logName}")
+        a.way = next
+        send(c, a.ask, next)
+        main.postDelayed(checkTap, MediaTap.checkAfter(a.ask))
+    }
+
+    /**
+     * The chosen session's buttons; a session that went away in between does nothing. Play or pause follows
+     * the session's real state ([MediaTap.playPauseAsk]), not the button, and shows at once ([PlayPress]);
+     * the session's own state takes over when it catches up.
      */
     fun playPause() {
-        val c = chosen ?: return
-        val shown = _current.value
-        val playing = shown?.playing ?: (c.playbackState?.state == PlaybackState.STATE_PLAYING)
-        tap(if (playing) "pause" else "play")
-        runCatching { if (playing) c.transportControls.pause() else c.transportControls.play() }
-        press.pressed(c.packageName, wantPlaying = !playing, nowMs = SystemClock.elapsedRealtime())
-        shown?.let { _current.value = it.copy(state = if (playing) PlaybackState.STATE_PAUSED else PlaybackState.STATE_PLAYING) }
+        val packageName = chosen?.packageName ?: return
+        val c = fresh(packageName) ?: chosen ?: return
+        val pending = attempt
+            ?.takeIf { it.packageName == packageName && (it.ask == MediaTap.Ask.PLAY || it.ask == MediaTap.Ask.PAUSE) }
+            ?.let { it.ask == MediaTap.Ask.PLAY }
+        val ask = MediaTap.playPauseAsk(stateOf(c), pending)
+        start(ask, c)
+        val wantPlaying = ask == MediaTap.Ask.PLAY
+        press.pressed(packageName, wantPlaying = wantPlaying, nowMs = SystemClock.elapsedRealtime())
+        _current.value?.let { _current.value = it.copy(state = if (wantPlaying) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED) }
         main.removeCallbacks(refreshNow)
         main.postDelayed(refreshNow, PlayPress.HOLD_MS)
     }
 
     fun next() {
-        tap("next")
-        runCatching { chosen?.transportControls?.skipToNext() }
+        val packageName = chosen?.packageName ?: return
+        (fresh(packageName) ?: chosen)?.let { start(MediaTap.Ask.NEXT, it) }
     }
 
     fun previous() {
-        tap("previous")
-        runCatching { chosen?.transportControls?.skipToPrevious() }
+        val packageName = chosen?.packageName ?: return
+        (fresh(packageName) ?: chosen)?.let { start(MediaTap.Ask.PREVIOUS, it) }
     }
 }
 

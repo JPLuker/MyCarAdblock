@@ -601,7 +601,10 @@ class CarMedia(private val context: Context) {
 
     fun togglePlay() {
         asks.asked()
-        val controls = controller?.transportControls ?: return
+        val controls = controller?.transportControls
+        // Which player a ▶/⏸ tap went to: the Nov 30 car test couldn't tell the car player from the phone one.
+        MyCarLog.i("media: tap ${if (_now.value.playing) "pause" else "play"} -> ${controller?.packageName ?: "no player"} (car player)")
+        if (controls == null) return
         if (_now.value.playing) controls.pause() else controls.play()
     }
     /**
